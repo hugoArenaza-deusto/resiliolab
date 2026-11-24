@@ -117,7 +117,7 @@
 
 **Objetivo:** Entregar el prototipo final y conservar un estado reproducible.
 
-- [ ] **M8-01** Ejecutar smoke test final y revisar entregables, rutas y credenciales demo. — Evidencia: Demo pasa.
+- [x] **M8-01** Ejecutar smoke test final y revisar entregables, rutas y credenciales demo. — Evidencia: Demo pasa.
 - [ ] **M8-02** Etiquetar versión final y generar paquete según plataforma de entrega. — Evidencia: Artefacto definitivo.
 - [ ] **M8-03** Comprobar recepción/subida de la entrega antes del cierre. — Evidencia: Entrega verificada.
 
@@ -173,3 +173,5 @@ M5-01 · Se aplicó la migración a PostgreSQL 16.14 y se verificó que borrar e
 2026-11-24T16:35:20+01:00 · 30 pruebas Python y 7 Node aprobadas. Chromium confirmó el guardado concurrente, la autorización entre cuentas, la reconexión, el replay con selector temporal y la comparación A/B tras reiniciar los servicios. Registro local: test-results/acceptance-20261124T163057-fgdTel.log. La prueba de cuota usó transacciones PostgreSQL concurrentes. Las etiquetas RC/final y la entrega académica siguen pendientes.
 
 2026-11-24T16:39:11+01:00 · M6 y M7 cerrados con la candidata local `v1.0.0-rc.1` en `35318fe`. Los registros de ambos hitos recogen el alcance congelado y las pruebas.
+
+2026-11-24T16:42:14+01:00 · Hugo confirmó la salida `Smoke final OK` con Compose y el script corregido en `d0e6b01`. El smoke verificó la conexión a PostgreSQL mediante /api/health y la portada del gateway. La demo usa registro local con credenciales elegidas por quien la ejecuta.
