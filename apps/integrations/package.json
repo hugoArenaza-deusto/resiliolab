@@ -1,0 +1,13 @@
+{
+  "name": "resiliolab-integrations",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "lint": "node --check server.mjs && node --check weather.mjs",
+    "format": "prettier --write *.mjs"
+  },
+  "devDependencies": {
+    "prettier": "3.5.3"
+  }
+}
