@@ -97,7 +97,7 @@
 
 - [x] **M6-01** Ejecutar matriz de pruebas E2E y pruebas de autorización. — Evidencia: E2E verde.
 - [x] **M6-02** Verificar límites/colas/errores y pérdida/reconexión SSE/WS. — Evidencia: Sin fallos bloqueantes.
-- [ ] **M6-03** Congelar funcionalidades, etiquetar release candidate y abrir solo issues de corrección. — Evidencia: RC creada.
+- [x] **M6-03** Congelar funcionalidades, etiquetar release candidate y abrir solo issues de corrección. — Evidencia: RC creada.
 
 **Definition of Done:** Un usuario completa el recorrido sin manipulación manual de la BD, con Open-Meteo opcional ante caída del proveedor y sin fallos críticos conocidos.
 
@@ -107,9 +107,9 @@
 
 - [x] **M7-01** Probar docker compose up --build desde cero y reconstruir BD con migraciones. — Evidencia: Arranque limpio.
 - [x] **M7-02** Validar seguridad de cookies, CSRF, permisos, Origin WS y límites. — Evidencia: Matriz de seguridad verde.
-- [ ] **M7-03** Corregir bugs bloqueantes; pulir UI sin tocar semántica del modelo. — Evidencia: Sin regresiones.
+- [x] **M7-03** Corregir bugs bloqueantes; pulir UI sin tocar semántica del modelo. — Evidencia: Sin regresiones.
 - [x] **M7-04** Preparar guía de demo y fallback de datos observados de Open-Meteo. — Evidencia: Demo repetible.
-- [ ] **M7-05** Congelar versión, registrar cambios y revisión final del checklist. — Evidencia: Release candidata.
+- [x] **M7-05** Congelar versión, registrar cambios y revisión final del checklist. — Evidencia: Release candidata.
 
 **Definition of Done:** El prototipo se ejecuta en otra máquina con Docker Compose e instrucciones; hay evidencias de prueba y un guion para demostrarlo en pocos minutos.
 
@@ -171,3 +171,5 @@ M5-01 · Se aplicó la migración a PostgreSQL 16.14 y se verificó que borrar e
 ## Aceptación integrada M5–M7
 
 2026-11-24T16:35:20+01:00 · 30 pruebas Python y 7 Node aprobadas. Chromium confirmó el guardado concurrente, la autorización entre cuentas, la reconexión, el replay con selector temporal y la comparación A/B tras reiniciar los servicios. Registro local: test-results/acceptance-20261124T163057-fgdTel.log. La prueba de cuota usó transacciones PostgreSQL concurrentes. Las etiquetas RC/final y la entrega académica siguen pendientes.
+
+2026-11-24T16:39:11+01:00 · M6 y M7 cerrados con la candidata local `v1.0.0-rc.1` en `35318fe`. Los registros de ambos hitos recogen el alcance congelado y las pruebas.
