@@ -1,0 +1,224 @@
+"""Causal model for the first live slice. No network or wall-clock I/O."""
+from collections import Counter, defaultdict, deque
+from math import ceil
+from random import Random
+
+import simpy
+from policies import CircuitBreaker, KeyCache, TokenBucket
+
+
+class Model:
+    def __init__(self, topology, seed):
+        self.env = simpy.Environment()
+        self.nodes = {node["id"]: node for node in topology["nodes"]}
+        self.targets = defaultdict(list)
+        for edge in topology["edges"]:
+            self.targets[edge["source"]].append(edge["target"])
+        self.caches = {}
+        self.pools = {}
+        self.routing = Counter()
+        self.counts = Counter()
+        self.recent = deque()
+        self.spike = False
+        self.limited = False
+        self.bucket = TokenBucket()
+        self.abusive = False
+        self.abuse_start = self.env.event()
+        self.down = set()
+        self.degraded = set()
+        self.bypassed = set()
+        self.breakers = {}
+        self.active = defaultdict(set)
+        self.draining = defaultdict(list)
+        for i, node in enumerate(self.nodes.values()):
+            if node["kind"] == "cache":
+                self.caches[node["id"]] = KeyCache(node.get("cacheCapacity", 8), node.get("cachePolicy", "LRU"))
+            if node["kind"] == "generator":
+                self.env.process(self.generate(node, Random(seed + i)))
+                self.env.process(self.generate_abuse(node, Random(seed + i + 100000)))
+            else:
+                count = node.get("replicas", 1) if node["kind"] == "service" else 1
+                self.pools[node["id"]] = [
+                    simpy.PriorityResource(self.env, capacity=node["capacity"]) for _ in range(count)
+                ]
+
+    def generate(self, node, rng):
+        keys = node.get("requestKeys", ["weather"])
+        sequence = 0
+        while True:
+            rate = node["requestsPerSecond"] * (4 if self.spike else 1)
+            yield self.env.timeout(rng.expovariate(rate))
+            self.counts["generated"] += 1
+            self.env.process(self.request(node["id"], keys[sequence % len(keys)]))
+            sequence += 1
+
+    def generate_abuse(self, node, rng):
+        while True:
+            if not self.abusive:
+                yield self.abuse_start
+            yield self.env.timeout(rng.expovariate(node["requestsPerSecond"] * 2))
+            if self.abusive:
+                self.counts["abusiveGenerated"] += 1
+                self.counts["generated"] += 1
+                self.env.process(self.request(node["id"], "abuse"))
+
+    def intervene(self, data):
+        name = data.get("crisis") or data.get("defense")
+        enabled = data["enabled"]
+        target = data.get("nodeId")
+        node = self.nodes.get(target, {})
+        if name == "TRAFFIC_SPIKE":
+            self.spike = enabled
+        elif name == "ABUSIVE_TRAFFIC":
+            if enabled and not self.abusive:
+                self.abuse_start.succeed()
+                self.abuse_start = self.env.event()
+            self.abusive = enabled
+        elif name == "RATE_LIMIT":
+            if enabled and not self.limited:
+                self.bucket.reset(self.env.now)
+            self.limited = enabled
+        elif name == "COMPONENT_FAILURE" and target in self.pools:
+            if enabled and target not in self.down:
+                self.down.add(target)
+                for process in tuple(self.active[target]):
+                    process.interrupt(target)
+            elif not enabled:
+                self.down.discard(target)
+        elif name == "DEPENDENCY_DEGRADATION" and node.get("kind") in ("database", "external"):
+            (self.degraded.add if enabled else self.degraded.discard)(target)
+        elif name == "CACHING" and target in self.caches:
+            (self.bypassed.discard if enabled else self.bypassed.add)(target)
+        elif name == "CIRCUIT_BREAKER" and node.get("kind") in ("external", "database"):
+            if enabled:
+                self.breakers.setdefault(target, CircuitBreaker())
+            else:
+                self.breakers.pop(target, None)
+        elif name == "SCALING" and node.get("kind") == "service":
+            pool = self.pools[target]
+            self.collect_drained(target)
+            if enabled and len(pool) + len(self.draining[target]) < 16:
+                pool.append(simpy.PriorityResource(self.env, capacity=node["capacity"]))
+            elif not enabled and len(pool) > 1:
+                self.draining[target].append(pool.pop())
+            else:
+                return False
+        else:
+            return False
+        return True
+
+    def collect_drained(self, target):
+        for resource in self.draining[target][:]:
+            if not resource.count and not resource.queue:
+                self.draining[target].remove(resource)
+                self.counts.pop(("assigned", resource), None)
+
+    def next_route(self, source):
+        options = self.targets[source]
+        if self.nodes[source].get("balancePolicy") == "LEAST_CONNECTIONS":
+            return min(options, key=lambda target: sum(r.count + len(r.queue) for r in self.pools[target]))
+        index = self.routing[source] % len(options)
+        self.routing[source] += 1
+        return options[index]
+
+    def request(self, source, key):
+        if self.limited and not self.bucket.admit(self.env.now):
+            self.counts["rateLimited"] += 1
+            return
+        started = self.env.now
+        self.counts["admitted"] += 1
+        outcome = yield from self.visit(self.next_route(source), started + 3, key,
+                                        self.nodes[source].get("requestPriority", 1))
+        self.counts[outcome] += 1
+        if outcome == "completed":
+            self.recent.append((self.env.now, (self.env.now - started) * 1000))
+            self.prune()
+
+    def visit(self, node_id, deadline, key, priority=1, balance=None):
+        breaker = self.breakers.get(node_id)
+        generation = breaker.admit(self.env.now) if breaker else None
+        if breaker and generation is None:
+            return "circuitOpen"
+        process = self.env.active_process
+        self.active[node_id].add(process)
+        result = "componentFailed"
+        try:
+            if node_id in self.down:
+                result = "componentFailed"
+            else:
+                result = yield from self.serve(node_id, deadline, key, priority, balance)
+        except simpy.Interrupt as exc:
+            if exc.cause != node_id:
+                raise
+            result = "componentFailed"
+        finally:
+            self.active[node_id].discard(process)
+            if breaker and generation is not None:
+                # An ancestor outage may also cancel the half-open probe.
+                breaker.record(generation, self.env.now, result != "completed")
+        return result
+
+    def serve(self, node_id, deadline, key, priority, balance):
+        node = self.nodes[node_id]
+        pool = self.pools[node_id]
+        if (balance or node.get("balancePolicy")) == "LEAST_CONNECTIONS":
+            resource = min(pool, key=lambda r: r.count + len(r.queue))
+        else:
+            resource = pool[self.routing[("replica", node_id)] % len(pool)]
+        self.routing[("replica", node_id)] += 1
+        self.counts[("assigned", resource)] += 1
+        self.counts[("visits", node_id)] += 1
+        if resource.count == resource.capacity and len(resource.queue) >= node["queueLimit"]:
+            return "queueRejected"
+        with resource.request(priority=priority if node.get("queuePolicy") == "PRIORITY" else 0) as ticket:
+            if not ticket.triggered:
+                yield ticket | self.env.timeout(max(0, deadline - self.env.now))
+            if not ticket.triggered or self.env.now >= deadline:
+                return "timedOut"
+            service = node["serviceMs"] / 1000 + (3 if node_id in self.degraded else 0)
+            yield self.env.timeout(min(service, deadline - self.env.now))
+            if self.env.now >= deadline:
+                return "timedOut"
+            cache = self.caches.get(node_id) if node_id not in self.bypassed else None
+            if cache and cache.lookup(key):
+                return "completed"
+            if node["kind"] == "gateway":
+                return (yield from self.visit(self.next_route(node_id), deadline, key, priority,
+                                              node.get("balancePolicy", "ROUND_ROBIN")))
+            for target in self.targets[node_id]:
+                result = yield from self.visit(target, deadline, key, priority)
+                if result != "completed":
+                    return result
+            if cache:
+                cache.store(key)
+        return "completed"
+
+    def prune(self):
+        while self.recent and self.recent[0][0] <= self.env.now - 1:
+            self.recent.popleft()
+
+    def metrics(self):
+        self.prune()
+        latencies = sorted(ms for _, ms in self.recent)
+        for target in self.draining:
+            self.collect_drained(target)
+        totals = {k: self.counts[k] for k in
+                  ("generated", "admitted", "completed", "rateLimited", "queueRejected", "timedOut", "componentFailed", "circuitOpen", "abusiveGenerated")}
+        return {
+            **totals, "source": "SIMULATED", "throughput": len(latencies),
+            "avgMs": sum(latencies) / len(latencies) if latencies else None,
+            "p95Ms": latencies[ceil(.95 * len(latencies)) - 1] if latencies else None,
+            "queueLength": sum(len(r.queue) for key, pool in self.pools.items() for r in pool + self.draining[key]),
+            "abusiveTraffic": self.abusive, "spike": self.spike, "rateLimit": self.limited,
+            "nodes": {key: {"active": sum(r.count for r in pool + self.draining[key]),
+                            "queued": sum(len(r.queue) for r in pool + self.draining[key]),
+                            "kind": self.nodes[key]["kind"], "down": key in self.down,
+                            "degraded": key in self.degraded, "cacheEnabled": key not in self.bypassed,
+                            "draining": len(self.draining[key]),
+                            "breaker": self.breakers[key].state if key in self.breakers else None,
+                            "replicaAssignments": [self.counts[("assigned", r)] for r in pool],
+                            "visits": self.counts[("visits", key)],
+                            **({"hits": self.caches[key].hits, "misses": self.caches[key].misses}
+                               if key in self.caches else {})}
+                      for key, pool in self.pools.items()},
+        }

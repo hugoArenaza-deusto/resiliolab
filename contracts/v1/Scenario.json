@@ -1,0 +1,294 @@
+{
+  "$defs": {
+    "Configuration": {
+      "additionalProperties": false,
+      "properties": {
+        "spikeWindow": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SpikeWindow"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "seed": {
+          "default": 2026,
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "maxSimulationSeconds": {
+          "default": 120,
+          "maximum": 600,
+          "minimum": 1,
+          "title": "Maxsimulationseconds",
+          "type": "integer"
+        }
+      },
+      "title": "Configuration",
+      "type": "object"
+    },
+    "Edge": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "source": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "title": "Source",
+          "type": "string"
+        },
+        "target": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "title": "Target",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "route",
+            "dependency",
+            "lookup"
+          ],
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "target",
+        "kind"
+      ],
+      "title": "Edge",
+      "type": "object"
+    },
+    "Node": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "generator",
+            "gateway",
+            "service",
+            "database",
+            "cache",
+            "external"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "position": {
+          "$ref": "#/$defs/Position"
+        },
+        "capacity": {
+          "default": 1,
+          "maximum": 32,
+          "minimum": 1,
+          "title": "Capacity",
+          "type": "integer"
+        },
+        "queueLimit": {
+          "default": 12,
+          "maximum": 128,
+          "minimum": 0,
+          "title": "Queuelimit",
+          "type": "integer"
+        },
+        "serviceMs": {
+          "default": 80,
+          "maximum": 5000,
+          "minimum": 1,
+          "title": "Servicems",
+          "type": "integer"
+        },
+        "queuePolicy": {
+          "default": "FIFO",
+          "enum": [
+            "FIFO",
+            "PRIORITY"
+          ],
+          "title": "Queuepolicy",
+          "type": "string"
+        },
+        "balancePolicy": {
+          "default": "ROUND_ROBIN",
+          "enum": [
+            "ROUND_ROBIN",
+            "LEAST_CONNECTIONS"
+          ],
+          "title": "Balancepolicy",
+          "type": "string"
+        },
+        "replicas": {
+          "default": 1,
+          "maximum": 16,
+          "minimum": 1,
+          "title": "Replicas",
+          "type": "integer"
+        },
+        "requestPriority": {
+          "default": 1,
+          "maximum": 9,
+          "minimum": 0,
+          "title": "Requestpriority",
+          "type": "integer"
+        },
+        "cachePolicy": {
+          "default": "LRU",
+          "enum": [
+            "LRU",
+            "FIFO"
+          ],
+          "title": "Cachepolicy",
+          "type": "string"
+        },
+        "cacheCapacity": {
+          "default": 8,
+          "maximum": 1024,
+          "minimum": 1,
+          "title": "Cachecapacity",
+          "type": "integer"
+        },
+        "requestKeys": {
+          "items": {
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "type": "string"
+          },
+          "maxItems": 128,
+          "minItems": 1,
+          "title": "Requestkeys",
+          "type": "array"
+        },
+        "requestsPerSecond": {
+          "default": 8,
+          "maximum": 100,
+          "minimum": 0.1,
+          "title": "Requestspersecond",
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "label",
+        "position"
+      ],
+      "title": "Node",
+      "type": "object"
+    },
+    "Position": {
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "maximum": 10000,
+          "minimum": -10000,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "maximum": 10000,
+          "minimum": -10000,
+          "title": "Y",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "title": "Position",
+      "type": "object"
+    },
+    "SpikeWindow": {
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "maximum": 599,
+          "minimum": 0,
+          "title": "Start",
+          "type": "integer"
+        },
+        "end": {
+          "maximum": 600,
+          "minimum": 1,
+          "title": "End",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "SpikeWindow",
+      "type": "object"
+    },
+    "Topology": {
+      "additionalProperties": false,
+      "properties": {
+        "nodes": {
+          "items": {
+            "$ref": "#/$defs/Node"
+          },
+          "maxItems": 20,
+          "minItems": 2,
+          "title": "Nodes",
+          "type": "array"
+        },
+        "edges": {
+          "items": {
+            "$ref": "#/$defs/Edge"
+          },
+          "maxItems": 40,
+          "minItems": 1,
+          "title": "Edges",
+          "type": "array"
+        }
+      },
+      "required": [
+        "nodes",
+        "edges"
+      ],
+      "title": "Topology",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "topology": {
+      "$ref": "#/$defs/Topology"
+    },
+    "config": {
+      "$ref": "#/$defs/Configuration"
+    }
+  },
+  "required": [
+    "name",
+    "topology"
+  ],
+  "title": "Scenario",
+  "type": "object"
+}

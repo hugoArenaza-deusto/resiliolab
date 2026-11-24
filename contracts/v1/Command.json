@@ -1,0 +1,40 @@
+{
+  "$defs": {
+    "CommandType": {
+      "enum": [
+        "START",
+        "PAUSE",
+        "RESUME",
+        "STEP",
+        "SPEED",
+        "STOP",
+        "INJECT_CRISIS",
+        "APPLY_DEFENSE"
+      ],
+      "title": "CommandType",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "commandId": {
+      "format": "uuid",
+      "title": "Commandid",
+      "type": "string"
+    },
+    "type": {
+      "$ref": "#/$defs/CommandType"
+    },
+    "payload": {
+      "additionalProperties": true,
+      "title": "Payload",
+      "type": "object"
+    }
+  },
+  "required": [
+    "commandId",
+    "type"
+  ],
+  "title": "Command",
+  "type": "object"
+}

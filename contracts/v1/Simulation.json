@@ -1,0 +1,52 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "simulationId": {
+      "format": "uuid",
+      "title": "Simulationid",
+      "type": "string"
+    },
+    "ownerId": {
+      "format": "uuid",
+      "title": "Ownerid",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "QUEUED",
+        "RUNNING",
+        "PAUSED",
+        "STOPPED",
+        "COMPLETED",
+        "FAILED"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "simulationTime": {
+      "minimum": 0,
+      "title": "Simulationtime",
+      "type": "number"
+    },
+    "sequence": {
+      "minimum": 0,
+      "title": "Sequence",
+      "type": "integer"
+    },
+    "streamPath": {
+      "const": "/ws",
+      "default": "/ws",
+      "title": "Streampath",
+      "type": "string"
+    }
+  },
+  "required": [
+    "simulationId",
+    "ownerId",
+    "status",
+    "simulationTime",
+    "sequence"
+  ],
+  "title": "Simulation",
+  "type": "object"
+}

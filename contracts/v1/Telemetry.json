@@ -1,0 +1,44 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "simulationId": {
+      "format": "uuid",
+      "title": "Simulationid",
+      "type": "string"
+    },
+    "sequence": {
+      "minimum": 0,
+      "title": "Sequence",
+      "type": "integer"
+    },
+    "type": {
+      "enum": [
+        "metric_update",
+        "state",
+        "COMMAND_APPLIED",
+        "COMMAND_REJECTED"
+      ],
+      "title": "Type",
+      "type": "string"
+    },
+    "simulationTime": {
+      "minimum": 0,
+      "title": "Simulationtime",
+      "type": "number"
+    },
+    "payload": {
+      "additionalProperties": true,
+      "title": "Payload",
+      "type": "object"
+    }
+  },
+  "required": [
+    "simulationId",
+    "sequence",
+    "type",
+    "simulationTime",
+    "payload"
+  ],
+  "title": "Telemetry",
+  "type": "object"
+}
