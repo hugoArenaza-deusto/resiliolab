@@ -1,0 +1,45 @@
+# ResilioLab
+
+Laboratorio académico de simulación de microservicios. El motor calcula la telemetría en tiempo virtual. El navegador envía comandos REST y recibe los resultados por WebSocket.
+
+## Arranque local
+
+Requiere Docker con Compose v2 y OpenSSL. Desde la raíz del repositorio:
+
+```sh
+./scripts/setup.sh
+docker compose up --build -d
+./scripts/smoke.sh
+```
+
+Abre http://localhost:8080. El gateway es la única entrada publicada. PostgreSQL conserva los datos en el volumen pgdata. Para parar usa `docker compose down`. Cambia el puerto y el origen juntos en .env. La contraseña generada por setup.sh es hexadecimal y compatible con la URL de conexión. Para HTTP local usa COOKIE_SECURE=false. El modo seguro exige HTTPS.
+
+Los contratos están en contracts y la especificación en docs/design. PLANS.md y docs/progreso conservan el contexto de cada hito.
+
+## Primer recorrido
+
+1. Crea una cuenta desde la pantalla inicial. La sesión dura hasta ocho horas y caduca tras treinta minutos de inactividad.
+2. Abre **Nuevo escenario**. La plantilla conecta Clientes, Gateway, Weather y Base de datos. Edita las propiedades, añade nodos y conecta sus extremos. Guarda y duplica desde la biblioteca.
+3. Pulsa **Simular**. La vista Live recibe muestras desde Python. Observa la cola y los rechazos, inyecta el pico de demanda ×4 y activa el límite de 8 solicitudes por segundo. **Un evento** avanza un evento SimPy mientras la ejecución está pausada. La gráfica usa tiempo simulado.
+4. En la biblioteca, **Consultar Open-Meteo** solicita la última observación de Bilbao. La respuesta incluye procedencia, hora de recepción y latencia HTTP. El integrador limita las consultas con caché y espera tras fallos. Fuente de datos: [Open-Meteo](https://open-meteo.com/en/docs).
+
+## Guardar y reproducir
+
+Pulsa **Guardar experimento** mientras el motor está en marcha o pausado. La grabación conserva también las muestras del principio. Pulsa **Finalizar**, vuelve a la biblioteca y abre **Mis experimentos**. Actualiza hasta ver FINALIZED. En **Reproducir**, el selector de tiempo recorre las muestras guardadas a un segundo simulado de intervalo. Puedes seleccionar dos experimentos finalizados para comparar sus resultados. Cada cuenta tiene diez plazas.
+
+Para comparar políticas, duplica un escenario, conserva su semilla, secuencia de claves, duración y demanda, y cambia una sola política. Activa **Usar latencia observada de Open-Meteo al simular** para guardar la observación y usar su latencia en los nodos de API externa. Si el proveedor falla, el integrador puede reutilizar la última observación disponible en su caché. El replay lee la observación almacenada en PostgreSQL y funciona aunque el proveedor esté desconectado.
+
+## Pruebas
+
+`make check` comprueba los servicios del proyecto de desarrollo en ejecución. `./scripts/acceptance.sh` ejecuta la aceptación integrada desde cero. Guarda la salida con timestamp en test-results. Requiere Bash, Docker Compose, OpenSSL y acceso a los registros para la primera construcción. Usa un nombre de proyecto aleatorio, puerto asignado por Docker y un volumen temporal propio. El navegador Chromium del test recorre registro, edición y simulación. El script reinicia los servicios de su proyecto para comprobar la persistencia. Informa aparte del estado de Open-Meteo si el proveedor no está disponible.
+
+Para desarrollar en un entorno local con Node 22.18+ y Python 3.12, instala las dependencias con `npm install` en cada app Node y `pip install -r apps/simulation/requirements-dev.txt` en un entorno virtual. `make lint` comprueba tipos y código, y `make format` aplica el formato. Los tests del motor se ejecutan desde apps/simulation con `python -m unittest discover -v`.
+
+## API y límites del incremento
+
+- La API pública en ejecución describe sus operaciones en `/api/openapi.json`. La copia del repositorio es contracts/openapi.json. Las escrituras requieren la cookie de sesión después del login, el encabezado de origen configurado y `X-ResilioLab: spa`. Registro e inicio de sesión también comprueban el origen y la cabecera.
+- FastAPI autoriza recursos y escribe en PostgreSQL. Un manager atiende hasta dos workers y cuatro ejecuciones en espera. Una ejecución sin actividad del cliente durante 90 segundos se detiene. La biblioteca permite volver a editar el escenario conservado.
+- El gateway distribuye el SSE interno por `/ws`. El cliente solicita `{"type":"subscribe","simulationId":"<uuid>"}` y recupera el estado con `GET /api/simulations/{id}/snapshot`. Los comandos llevan un commandId único por intención. El mismo ID y contenido permite reintentar la orden. El resultado definitivo llega como evento COMMAND_APPLIED o COMMAND_REJECTED.
+- El modelo M2–M3 mide completadas durante el último segundo simulado, p95 de sus latencias y rechazos acumulados por causa. El editor ya admite los seis tipos de componente. El editor permite configurar cola, balanceo y expulsión de claves. En Live puedes escalar réplicas, retirar una con draining, degradar una dependencia o activar su circuito.
+
+La [guía de demostración](docs/demo.md) detalla el recorrido A/B, el fallback meteorológico y la copia y restauración en una base independiente.

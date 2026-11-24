@@ -1,0 +1,173 @@
+# ResilioLab — Roadmap de hitos para Codex
+
+**Versión:** 1.0 — 23 de noviembre de 2026. **Deadline:** 15 de diciembre de 2026.
+
+**Fuentes de verdad:** Especificación técnica v2 + PowerPoint final. **Estado del código:** pendiente de verificar en Git.
+
+## Restricciones no negociables
+
+- FastAPI/SimPy para simulación, Node.js para Open-Meteo, Fastify Gateway, React TS y PostgreSQL JSONB.
+- REST para control/CRUD, SSE interno Python→Fastify, WS externo Gateway→SPA.
+- Componentes virtuales no son contenedores reales.
+- No usar datos ficticios como métricas del motor en rutas integradas.
+- Sin estrés o ataques a Open-Meteo ni otras APIs reales.
+- Sesiones HttpOnly revocables, autorización por owner, Replay solo al finalizar.
+- Conservar todo el contenido comprometido para diciembre; cualquier reducción se documenta.
+
+## Milestones y tareas
+
+### M0 — Especificación (Hasta el 27 oct. 2026)
+
+**Objetivo:** Definir qué se construye y por qué.
+
+- [x] **M0-01** Consolidar requisitos, usuarios y alcance del prototipo. — Evidencia: Documento aprobado.
+- [x] **M0-02** Aprobar arquitectura Fastify + FastAPI + Node.js + PostgreSQL. — Evidencia: Diagrama y fronteras de servicios.
+- [x] **M0-03** Definir cuatro vistas SPA, seis componentes, seis políticas, crisis y defensas. — Evidencia: Funcionalidades trazables.
+- [x] **M0-04** Preparar diapositivas y base del diseño de datos/API. — Evidencia: Presentación de 17 slides.
+
+**Definition of Done:** La presentación expone arquitectura, funcionalidad, tecnologías, datos, UI y despliegue; el diseño se puede usar como fuente de verdad.
+
+### M1 — v0.1 · Fundación (23–25 nov. 2026)
+
+**Objetivo:** Que todos los servicios arranquen y se comuniquen de forma reproducible.
+
+- [x] **M1-01** Crear monorepo, dependencias, scripts de desarrollo y README de arranque. — Evidencia: Repositorio reproducible.
+- [x] **M1-02** Levantar React/Vite, Fastify, FastAPI, Node integrator y PostgreSQL con Compose. — Evidencia: 5 componentes en marcha.
+- [x] **M1-03** Configurar migraciones de esquema PostgreSQL (SQLAlchemy + Alembic propuestos). — Evidencia: Migración repetible.
+- [x] **M1-04** Definir schemas de Scenario, Simulation, Command y Telemetry; OpenAPI base. — Evidencia: Contrato versionado.
+- [x] **M1-05** Implementar /health y llamada SPA → Gateway → FastAPI. — Evidencia: Smoke test verde.
+- [x] **M1-06** Configurar lint, formato y tests iniciales por lenguaje. — Evidencia: CI local utilizable.
+
+**Definition of Done:** En entorno limpio, docker compose up --build arranca servicios; GET /api/health funciona a través del Gateway, Postgres está accesible solo internamente y se ejecutan pruebas básicas.
+
+### M2 — v0.2 · Vertical slice (26–29 nov. 2026)
+
+**Objetivo:** Demostrar una simulación real, desde el navegador hasta SimPy y de vuelta.
+
+- [x] **M2-01** Implementar DES: peticiones, recursos, cola acotada y latencia. — Evidencia: Tests causales.
+- [x] **M2-02** Conectar manager ↔ worker por IPC y controlar estado/tiempo. — Evidencia: Una ejecución aislada.
+- [x] **M2-03** Exponer POST /api/simulations y endpoint de comandos; respuestas 202/estado. — Evidencia: API operativa.
+- [x] **M2-04** Establecer SSE interno multiplexado y /ws público con simulationId/sequence. — Evidencia: Telemetría por cliente.
+- [x] **M2-05** Crear pantalla Live con valores procedentes del backend y una crisis de tráfico. — Evidencia: Demo en navegador.
+- [x] **M2-06** Validar que introducir una crisis y rate limiting cambian métricas coherentes. — Evidencia: Prueba de efecto.
+
+**Definition of Done:** Desde la SPA se inicia una simulación SimPy, se observan métricas verdaderas, un pico de tráfico incrementa carga/colas y rate limiting afecta solicitudes admitidas/rechazadas. No hay datos inventados en el frontend.
+
+### M3 — v0.4 · Usuario y editor (30 nov.–2 dic. 2026)
+
+**Objetivo:** Convertir la demo fija en una aplicación privada y configurable.
+
+- [x] **M3-01** Tablas User/UserSession + endpoints auth + cookie revocable. — Evidencia: Auth funcional.
+- [x] **M3-02** Aplicar autorización de recursos y WS; Origin/CSRF básicos. — Evidencia: Aislamiento entre cuentas.
+- [x] **M3-03** Implementar Scenario JSONB, CRUD y duplicación con source_scenario_id. — Evidencia: Persistencia tras reinicio.
+- [x] **M3-04** Integrar React Flow, Zustand y formulario de nodos/conexiones. — Evidencia: Editor usable.
+- [x] **M3-05** Crear adaptador Open-Meteo con timeout, caché, allowlist y respuesta normalizada. — Evidencia: Sin carga al proveedor.
+
+**Definition of Done:** Dos cuentas solo ven sus propios escenarios. Un usuario puede construir/duplicar un grafo válido, volver a abrirlo y ejecutar una simulación. Integrador consulta Open-Meteo de manera limitada y etiquetada.
+
+### M4 — v0.6 · Resiliencia y políticas (3–6 dic. 2026)
+
+**Objetivo:** Completar la semántica funcional comprometida del simulador.
+
+- [x] **M4-01** Generalizar motor a 6 componentes, recursos de BD, cache con claves y External API. — Evidencia: Tests de cada nodo.
+- [x] **M4-02** Implementar las 6 políticas con entradas deterministas de prueba. — Evidencia: Diferencias observables.
+- [x] **M4-03** Implementar cuatro crisis: spike, outage, degradation, abusive traffic simulado. — Evidencia: Eventos con sim_time.
+- [x] **M4-04** Implementar rate limit, add/drain replicas, circuit breaker y cache enable/disable. — Evidencia: Defensas causales.
+- [x] **M4-05** Cancelar timeouts/caídas liberando recursos; proteger colas y procesos. — Evidencia: Sin leaks ni deadlocks.
+- [x] **M4-06** Comparar dos simulaciones concurrentes con ID y usuario correctos. — Evidencia: Aislamiento y capacidad.
+
+**Definition of Done:** Las seis políticas afectan al comportamiento; cada crisis y defensa genera métricas y eventos verificables. Dos ejecuciones no comparten estado. Open-Meteo no recibe tráfico sintético ofensivo.
+
+### M5 — v0.8 · Evidencia y replay (7–10 dic. 2026)
+
+**Objetivo:** Cerrar el ciclo completo: simular, guardar, finalizar, reproducir y comparar.
+
+- [x] **M5-01** Persistir 8 entidades principales, índices, ownership y borrado de escenarios desacoplado. — Evidencia: Migraciones y FK.
+- [x] **M5-02** Aplicar Save: cuota 10, secuencia de corte, ARCHIVING→RECORDING→FINALIZED. — Evidencia: No duplica registro.
+- [x] **M5-03** Almacenar muestras 1 Hz simulado, eventos y observaciones por lotes. — Evidencia: Historias completas.
+- [x] **M5-04** Endpoints /experiments/{id}, /events, /metrics, /replay y /compare. — Evidencia: REST protegido.
+- [x] **M5-05** Interfaz Replay de solo lectura, scrubber y comparativa A/B. — Evidencia: Análisis post-finalización.
+- [x] **M5-06** Prueba de persistencia tras reiniciar servicios. — Evidencia: Histórico intacto.
+
+**Definition of Done:** Save a mitad conserva antes y después del guardado; una finalización habilita replay, un run sin guardar desaparece y comparar dos finalizados funciona. No se recalculan métricas simuladas durante el replay.
+
+### M6 — v0.9 · Integración y congelación (11 dic. 2026)
+
+**Objetivo:** Cerrar funcionalidades y evitar nuevas incorporaciones antes de la entrega.
+
+- [x] **M6-01** Ejecutar matriz de pruebas E2E y pruebas de autorización. — Evidencia: E2E verde.
+- [x] **M6-02** Verificar límites/colas/errores y pérdida/reconexión SSE/WS. — Evidencia: Sin fallos bloqueantes.
+- [ ] **M6-03** Congelar funcionalidades, etiquetar release candidate y abrir solo issues de corrección. — Evidencia: RC creada.
+
+**Definition of Done:** Un usuario completa el recorrido sin manipulación manual de la BD, con Open-Meteo opcional ante caída del proveedor y sin fallos críticos conocidos.
+
+### M7 — v1.0 RC · Estabilización (12–14 dic. 2026)
+
+**Objetivo:** Preparar una entrega repetible, segura y defendible.
+
+- [x] **M7-01** Probar docker compose up --build desde cero y reconstruir BD con migraciones. — Evidencia: Arranque limpio.
+- [x] **M7-02** Validar seguridad de cookies, CSRF, permisos, Origin WS y límites. — Evidencia: Matriz de seguridad verde.
+- [ ] **M7-03** Corregir bugs bloqueantes; pulir UI sin tocar semántica del modelo. — Evidencia: Sin regresiones.
+- [x] **M7-04** Preparar guía de demo y fallback de datos observados de Open-Meteo. — Evidencia: Demo repetible.
+- [ ] **M7-05** Congelar versión, registrar cambios y revisión final del checklist. — Evidencia: Release candidata.
+
+**Definition of Done:** El prototipo se ejecuta en otra máquina con Docker Compose e instrucciones; hay evidencias de prueba y un guion para demostrarlo en pocos minutos.
+
+### M8 — v1.0 · Entrega (15 dic. 2026)
+
+**Objetivo:** Entregar el prototipo final y conservar un estado reproducible.
+
+- [ ] **M8-01** Ejecutar smoke test final y revisar entregables, rutas y credenciales demo. — Evidencia: Demo pasa.
+- [ ] **M8-02** Etiquetar versión final y generar paquete según plataforma de entrega. — Evidencia: Artefacto definitivo.
+- [ ] **M8-03** Comprobar recepción/subida de la entrega antes del cierre. — Evidencia: Entrega verificada.
+
+**Definition of Done:** Se entrega aplicación HTML5 de microservicios con Python y Node.js, REST Gateway y PostgreSQL, interfaz operativa y documentación suficiente para arrancarla.
+
+## Matriz de pruebas
+
+- [x] T01 (M3/M7): Login + logout + cookie revocada. **Esperado:** Acceso al cerrar sesión queda denegado.
+- [x] T02 (M3/M7): Aislamiento de cuentas y sesiones. **Esperado:** B no puede leer escenario, experimento ni WS de A.
+- [x] T03 (M3): CRUD y duplicación de escenario. **Esperado:** Original inmutable y clon editable tras reinicio.
+- [x] T04 (M3/M4): Topología inválida. **Esperado:** Back rechaza aristas no permitidas/ciclos no admitidos y exceso de límites.
+- [x] T05 (M2): Carga y saturación. **Esperado:** Más demanda provoca cola o rechazos/latencia causalmente.
+- [x] T06 (M4): FIFO frente a Priority. **Esperado:** Pedidos prioritarios adelantan a pendientes normales, no a los activos.
+- [x] T07 (M4): Round Robin frente a Least Conn.. **Esperado:** Con réplicas desiguales cambia la asignación.
+- [x] T08 (M4): LRU frente a FIFO. **Esperado:** Con claves/capacidad controladas varía la expulsión/hit rate.
+- [x] T09 (M4): Cuatro crisis simuladas. **Esperado:** Cada crisis modifica estado y emite un evento con sim_time.
+- [x] T10 (M4): Cuatro defensas. **Esperado:** Cambian admisión, réplicas, circuito o hits; sin inventar KPIs.
+- [x] T11 (M4): Time-out, caída y draining. **Esperado:** Se liberan recursos y hay motivos de error distinguibles.
+- [x] T12 (M2/M4): SSE → WebSocket. **Esperado:** Cada run recibe solo sus métricas sin mezclas.
+- [x] T13 (M6): Reconexión y snapshot REST. **Esperado:** Recuperación del estado sin fabricar histórico faltante.
+- [x] T14 (M2/M4): Controles DES. **Esperado:** Pause/Step/speed afectan avance simulado, no consultas externas.
+- [x] T15 (M3/M4): Open-Meteo real vs sintético. **Esperado:** Estado/latencia HTTP etiquetados; sin estrés al proveedor.
+- [x] T16 (M5): Save mitad de ejecución. **Esperado:** Recupera histórico anterior y posterior al Save.
+- [x] T17 (M5): Save duplicado y cuota 10. **Esperado:** Una run = un experimento; no se supera la cuota concurrentemente.
+- [x] T18 (M5): Replay solo de finalizados. **Esperado:** Se reproducen snapshots; no se recalcula SimPy.
+- [x] T19 (M5): Comparación justa A/B. **Esperado:** Mismo patrón de demanda/crisis; variar una política/defensa.
+- [x] T20 (M5/M7): Persistencia tras reinicio. **Esperado:** ExperimentResult y datos históricos siguen accesibles.
+- [x] T21 (M4/M6): Límites de workers y buffers. **Esperado:** No más de 2 workers iniciales ni memoria ilimitada.
+- [x] T22 (M1/M7): Arranque desde cero. **Esperado:** Compose + migraciones + usuario demo documentado.
+
+## Disciplina de trabajo
+
+1. Leer AGENTS.md y contratos antes de implementar.
+2. Una tarea con alcance y tests por PR/commit.
+3. Ejecutar los tests, reportar logs y cambios.
+4. No alterar decisiones arquitectónicas sin ADR/revisión.
+5. Freeze funcional desde 11 de diciembre.
+
+## Verificación del incremento M1–M3
+
+2026-11-23T17:01:18+01:00 · Aceptación en Docker Compose y Chromium en la máquina de Hugo. Detalle por hito en docs/progreso del repositorio resiliolab. T02 queda parcial hasta disponer de experimentos en M5. T14 combina el worker SimPy probado en Docker con la prueba unitaria del reloj controlado (1×, 2× y 4×). Las observaciones HTTP se solicitan por una ruta independiente del worker.
+
+## Verificación del motor M4
+
+2026-11-24T16:15:55+01:00 · 23 pruebas Python aprobadas, incluidas dos ejecuciones concurrentes en procesos SimPy independientes. Detalles en docs/progreso/M4.md.
+
+M5-01 · Se aplicó la migración a PostgreSQL 16.14 y se verificó que borrar el escenario conserva el resultado y el snapshot después de reabrir el clúster.
+
+2026-11-24T16:26:48+01:00 · T21 verificado con dos workers en procesos independientes, cuatro ejecuciones en espera y rechazo de la séptima. Las pruebas cubren el límite de la cola de comandos, la retención de ejecuciones, el descarte para suscriptores lentos y el límite de tamaño de trama SSE. El historial de grabación conserva una muestra por segundo simulado y eventos de control, con topes de 600 segundos y 4096 comandos por ejecución.
+
+## Aceptación integrada M5–M7
+
+2026-11-24T16:35:20+01:00 · 30 pruebas Python y 7 Node aprobadas. Chromium confirmó el guardado concurrente, la autorización entre cuentas, la reconexión, el replay con selector temporal y la comparación A/B tras reiniciar los servicios. Registro local: test-results/acceptance-20261124T163057-fgdTel.log. La prueba de cuota usó transacciones PostgreSQL concurrentes. Las etiquetas RC/final y la entrega académica siguen pendientes.
