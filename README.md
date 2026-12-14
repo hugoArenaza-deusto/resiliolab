@@ -29,7 +29,11 @@ El guardado es manual. Pulsa **Guardar experimento** durante la ejecución, en p
 
 **Reanudar** continúa una pausa. **Volver a simular** inicia una ejecución nueva del mismo escenario.
 
-En **Reproducir**, el selector de tiempo recorre las muestras guardadas a un segundo simulado de intervalo. Puedes seleccionar dos experimentos finalizados para comparar sus resultados. Cada cuenta tiene diez plazas.
+En **Mis experimentos → Reproducir**, el resultado final separa las solicitudes completadas, las fallidas o rechazadas y las que seguían en curso al parar. Pulsa **Desde el inicio** o mueve el selector para ver cómo cambiaron los resultados. El balance superior permanece fijo.
+
+La gráfica muestra las solicitudes completadas en el último segundo o su tiempo de respuesta p95. Si el p95 marca 250 ms, al menos el 95 % de las respuestas de ese intervalo tardaron 250 ms o menos. La cronología lleva a la primera muestra disponible desde cada evento. Abre **Actividad de cada nodo** para localizar las colas. La reproducción usa datos guardados y no repite las llamadas externas.
+
+Puedes seleccionar dos experimentos finalizados para comparar sus resultados. Cada cuenta tiene diez plazas.
 
 Para comparar políticas, duplica un escenario, conserva su semilla, secuencia de claves, duración y demanda, y cambia una sola política. En **API externa → Modo de API**, elige **Real · Open-Meteo** y selecciona la ciudad. Cada solicitud que llega a ese nodo y obtiene plaza puede consultar al proveedor. El laboratorio limita las llamadas reales a una cada cinco segundos y espera un minuto tras un fallo. La simulación funciona a 1×. Una caché en el grafo permite reutilizar la respuesta por clave. El replay lee las observaciones guardadas en PostgreSQL.
 

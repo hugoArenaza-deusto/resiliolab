@@ -208,3 +208,4 @@ Verificación local de UI-07 a UI-11: 26 pruebas de motor, contratos, autorizaci
 
 - [x] UI-19 · Open-Meteo por nodo, generador periódico, prácticas bajo demanda y estación, caché de respuestas e inspección del GET y replay. Chromium verificó llegada al nodo, bloqueo de aceleración, acierto de caché y persistencia. Evidencia local en test-results/acceptance-20261214T175048-IdIXgL.log.
 - [x] UI-20 · Guardar tras COMPLETED y STOPPED, repetir y reproducir sin duplicados. Chromium verificó el guardado tras 68 segundos en directo. Evidencia en docs/progreso/M8.md y test-results/acceptance-20261214T180029-imxCcY.log.
+- [x] UI-21 · Interpretar el balance final, recorrer muestras y eventos y revisar cada nodo. Chromium verificó la navegación y el ancho móvil en test-results/acceptance-20261214T180936-QtLvba.log.

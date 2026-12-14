@@ -4,7 +4,7 @@ import { ThemeContext } from './theme';
 import { Icon } from './Icons';
 import { kinds, type GraphNode, type Scenario } from './editorStore';
 import { api } from './api';
-type Metrics = {
+export type Metrics = {
   packetCount?: number;
   weatherPacket?: number | null;
   traffic?: Record<string, string[]>;

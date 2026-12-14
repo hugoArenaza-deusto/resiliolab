@@ -55,6 +55,9 @@ Marca una casilla después de observar el resultado. Si falla, apunta el escenar
 - [ ] UI-20 · Dejar que termine por tiempo. Mantener la vista en directo abierta 68 segundos. Pulsar Guardar experimento y esperar Experimento guardado. Comprobar en Mis experimentos que solo hay una copia y que la reproducción incluye el inicio y las métricas finales.
 - [ ] UI-20 · Pulsar Volver a simular, pausar, reanudar y pulsar Finalizar. Intentar volver a simular sin guardar y cancelar el aviso. Guardar y comprobar que el segundo resultado tiene su propia entrada.
 - [ ] Pulsar Guardar experimento en marcha, finalizar y abrir Mis experimentos. Esperar FINALIZED y reproducir. Mover el selector y comprobar muestras y eventos.
+- [ ] UI-21 · Reproducir una ejecución con un pico y una caída. Comprobar que completadas, fallidas o rechazadas y en curso suman todas las generadas. Verificar los motivos de los fallos.
+- [ ] UI-21 · Pulsar Desde el inicio, pausar, mover el selector y volver al final. El balance superior no cambia. La línea vertical y los datos del instante avanzan juntos. Alternar entre las dos gráficas y comprobar qué ocurre al faltar respuestas.
+- [ ] UI-21 · Elegir una caída en la cronología. Abrir la actividad por nodo y comprobar el estado de la primera muestra posterior. Si hubo cola, saltar al máximo observado y localizar dónde se acumularon las solicitudes. Repetir con ancho de móvil.
 - [ ] Comparar dos ejecuciones y añadir una tercera finalizada. Verificar la referencia, las diferencias y las series. Anotar p95 junto con rechazos y completadas.
 - [ ] Eliminar un experimento de prueba. Verificar que desaparece de la lista y que sus escenarios siguen disponibles.
 - [ ] Consultar /api/health y /api/openapi.json. Tras cerrar sesión, una petición a /api/auth/me debe devolver 401.

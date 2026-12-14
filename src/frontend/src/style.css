@@ -270,3 +270,37 @@ main:has(.live) .sidebar { margin-top: 1rem; font-size: .9rem }
 .study-grid details { border-top: 1px solid var(--panel-border); padding-top: .75rem }
 .study-grid summary { color: var(--accent); font-weight: 600; cursor: pointer }
 .study-grid details p { margin-top: .65rem; font-size: .92rem }
+
+/* Saved experiments */
+.playback { overflow-wrap: anywhere; font-variant-numeric: tabular-nums }
+.playback .outcome { margin: 1.25rem 0 .7rem; background: var(--page); border-radius: .6rem; padding: 1.25rem }
+.playback .outcome h2 { font-size: .9rem; color: var(--muted); margin: 0 0 .45rem }
+.playback .outcome strong { font-size: clamp(1.2rem, 3vw, 1.7rem) }
+.distribution, .breakdown { display: flex; margin: .8rem 0 }
+.distribution { height: .7rem; border-radius: .4rem; overflow: hidden }
+.breakdown { flex-wrap: wrap; gap: .5rem 1.5rem; font-size: .92rem }
+.breakdown span::before { content: ''; display: inline-block; height: .7rem; width: .7rem; margin-right: .4rem; border-radius: 50% }
+.distribution span:first-child, .breakdown span:first-child::before { background: var(--signal) }
+.distribution span:nth-child(2), .breakdown span:nth-child(2)::before { background: var(--alert) }
+.distribution span:last-child, .breakdown span:last-child::before { background: var(--input-border) }
+.playback .transport { display: grid; align-items: center; gap: 1rem; grid-template-columns: auto 1fr auto }
+.playback input[type=range] { width: 100%; padding: 0; cursor: pointer }
+.playback aside h2 { margin: 0; color: var(--accent) }
+.playback aside p:last-child { margin-bottom: 0 }
+.playback details { padding: .8rem 0; border-bottom: 1px solid var(--panel-border) }
+.playback summary { cursor: pointer; font-weight: 600 }
+.playback ol { padding: 0; list-style: none; max-height: 18rem; overflow: auto }
+.playback li button { width: 100%; text-align: left; border: 0; border-radius: 0; border-bottom: 1px solid var(--panel-border) }
+.playback li button:hover { background: var(--page) }
+.playback ol li b { color: var(--accent); display: inline-block; min-width: 6rem }
+@media (max-width: 600px) {
+  .playback .transport { grid-template-columns: 1fr 1fr }
+  .playback .transport label { grid-row: 1; grid-column: 1 / -1 }
+}
+@media (max-width: 700px) {
+  .playback thead { position: absolute; clip-path: inset(50%); width: 1px; overflow: hidden }
+  .playback table, .playback tbody, .playback tr, .playback th { display: block }
+  .playback tr { padding: .5rem; border-radius: .4rem; margin-top: .6rem; background: var(--page) }
+  .playback td { display: flex; justify-content: space-between; gap: .6rem; border: 0; padding: .25rem .55rem }
+  .playback td::before { content: attr(data-label); color: var(--muted) }
+}

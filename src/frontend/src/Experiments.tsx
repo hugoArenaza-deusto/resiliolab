@@ -1,17 +1,11 @@
 import { useEffect, useState } from 'react';
 import { HistoryChart } from './HistoryChart';
-import type { Scenario } from './editorStore';
+import { Replay, type Result } from './Replay';
+import type { Metrics } from './Live';
 import { api } from './api';
 
 type Experiment = { id: string; name: string; savedAt: string; status: string; seed: number };
-type Counts = {throughput: number; generated: number; completed: number; timedOut: number; p95Ms: number | null};
-type Sample = {simulationTime: number; metrics: Counts};
-type Result = Experiment & {initialSnapshot: Scenario; summary: Counts; metrics: Sample[];
-  events: {sequence: number; simulationTime: number; type: string;
-          payload: {command?: string; parameters?: Record<string, unknown>}}[];
-  observations?: {provider: string; observedAt: string; responseTimeMs: number}[]};
-
-function CountsTable({rows}: {rows: {label: string; counts: Counts}[]}) {
+function CountsTable({rows}: {rows: {label: string; counts: Metrics}[]}) {
   return <div className="table-scroll"><table><thead><tr><th>Serie</th><th>Generadas</th><th>Completadas</th>
     <th>Timeouts</th><th>p95 último segundo (ms)</th></tr></thead>
     <tbody>{rows.map(({label, counts}) => <tr key={label}><th>{label}</th><td>{counts.generated}</td>
@@ -45,7 +39,7 @@ function differences(a: Result, b: Result) {
 export function Experiments({back, compareMode}: {compareMode: boolean; back: () => void}) {
   const [items, setItems] = useState<Experiment[]>([]);
   const [selection, setSelection] = useState<string[]>([]);
-  const [results, show] = useState<Result[]>([]), [index, scrub] = useState(0);
+  const [results, show] = useState<Result[]>([]);
   const [notice, report] = useState(''), [busy, setBusy] = useState(false);
   const refresh = async () => setItems(await api<Experiment[]>('/experiments'));
   useEffect(() => { void refresh().catch(e => report(e.message)); }, []);
@@ -56,16 +50,13 @@ export function Experiments({back, compareMode}: {compareMode: boolean; back: ()
   }
   const complete = items.filter(item => item.status === 'FINALIZED');
   const replay = results.length === 1 ? results[0] : undefined;
-  const endTime = replay?.events.at(-1)?.simulationTime ?? 0;
-  const hasFinalPoint = !!replay && endTime > (replay.metrics.at(-1)?.simulationTime ?? -1);
-  const sample = replay?.metrics[index] ?? (replay && hasFinalPoint
-    ? {simulationTime: endTime, metrics: replay.summary} : undefined);
+  if (replay) return <Replay run={replay} back={() => show([])} />;
   return <section className="workspace analysis"><button onClick={back}>Biblioteca</button><h1>{compareMode ? 'Comparar laboratorios' : 'Mis experimentos'}</h1>
     <button disabled={busy} onClick={() => action(refresh)}>Actualizar</button>
     <p>{items.length} de 10 experimentos guardados</p>
     {!compareMode && items.map(item => <article key={item.id}><div><h2>{item.name}</h2><small>{new Date(item.savedAt).toLocaleString()} · {item.status}</small></div>
       <div className="actions"><button disabled={busy || item.status !== 'FINALIZED'} onClick={() => action(async () => {
-        show([await api<Result>('/experiments/' + item.id + '/replay')]); scrub(0);
+        show([await api<Result>('/experiments/' + item.id + '/replay')]);
       })}>Reproducir</button>
       <button disabled={busy || !['FINALIZED','INTERRUPTED'].includes(item.status)} onClick={() => action(async () => {
         if (confirm('¿Eliminar este experimento?')) {
@@ -80,22 +71,12 @@ export function Experiments({back, compareMode}: {compareMode: boolean; back: ()
       <button className="primary" disabled={selection.length < 2} onClick={() => action(async () => {
         show(await Promise.all(selection.map(id => api<Result>('/experiments/' + id + '/replay'))));
       })}>Comparar</button></fieldset>}
-    {sample && <dl className="replay-kpis">{[
-      ['Completadas', sample.metrics.completed], ['Latencia p95 (ms)', sample.metrics.p95Ms?.toFixed(1)],
-      ['Timeouts', sample.metrics.timedOut], ['Completadas/s', sample.metrics.throughput]
-    ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}</dl>}
-    <div className={replay ? "replay-grid" : undefined}>
+    <div>
     {results.length > 0 && <figure><figcaption>Solicitudes completadas por segundo</figcaption><HistoryChart runs={results} metric="throughput" /></figure>}
     {results.length >= 2 && <><figure><figcaption>Latencia p95</figcaption><HistoryChart runs={results} metric="p95Ms" /></figure><h2>Resultados de la comparación</h2>
       {results.slice(1).map((r, i) => <div key={r.id}><h3>1 · {results[0].name} frente a {i + 2} · {r.name}</h3>
         <ul>{differences(results[0], r).map(d => <li key={d}>{d}</li>)}</ul></div>)}
       <CountsTable rows={results.map((r, i) => ({label: (i + 1) + ' · ' + r.name + ' · semilla ' + r.seed, counts:r.summary}))} /></>}
-    {replay && <aside><h2>Replay · {replay.name}</h2>
-      {sample && <><label>Tiempo simulado · {sample.simulationTime} s<input type="range" min="0" max={replay.metrics.length - 1 + Number(hasFinalPoint)}
-        value={index} onChange={e => scrub(+e.target.value)} /></label>
-        <CountsTable rows={[{label:sample.simulationTime + ' s', counts:sample.metrics}]} /></>}
-      <h2>Cronología de eventos</h2><ol>{replay.events.filter(e => e.simulationTime <= (sample?.simulationTime ?? Infinity)).map(e =>
-        <li key={e.sequence}>{e.simulationTime.toFixed(2)} s · {e.payload.command ?? e.type} {e.payload.parameters && JSON.stringify(e.payload.parameters)}</li>)}</ol>
-      {replay.observations?.map(o => <p key={o.observedAt}>{o.provider} · {o.observedAt} · {o.responseTimeMs} ms HTTP</p>)}</aside>}</div>
+    </div>
     <p role="status">{notice}</p></section>;
 }
