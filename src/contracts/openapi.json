@@ -132,6 +132,49 @@
         }
       }
     },
+    "/api/experiments/explain": {
+      "post": {
+        "summary": "Explain Comparison",
+        "operationId": "explain_comparison_api_experiments_explain_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Ask"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Answer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyCookie": []
+          }
+        ]
+      }
+    },
     "/api/experiments/{eid}": {
       "get": {
         "summary": "Read",
@@ -1045,6 +1088,96 @@
           "email"
         ],
         "title": "Account"
+      },
+      "Answer": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "local",
+              "rag"
+            ],
+            "title": "Mode"
+          },
+          "facts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Facts"
+          },
+          "explanation": {
+            "type": "string",
+            "title": "Explanation"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mode",
+          "facts",
+          "explanation"
+        ],
+        "title": "Answer"
+      },
+      "Ask": {
+        "properties": {
+          "experimentIds": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "minItems": 2,
+            "title": "Experimentids"
+          },
+          "referenceId": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Referenceid"
+          },
+          "period": {
+            "type": "string",
+            "enum": [
+              "full",
+              "common"
+            ],
+            "title": "Period"
+          },
+          "question": {
+            "type": "string",
+            "maxLength": 450,
+            "minLength": 1,
+            "title": "Question"
+          },
+          "previous": {
+            "items": {
+              "type": "string",
+              "maxLength": 450,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 2,
+            "title": "Previous"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "experimentIds",
+          "referenceId",
+          "period",
+          "question"
+        ],
+        "title": "Ask"
       },
       "Command": {
         "properties": {
@@ -2390,6 +2523,25 @@
           "events"
         ],
         "title": "Snapshot"
+      },
+      "Source": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "text"
+        ],
+        "title": "Source"
       },
       "SpikeWindow": {
         "properties": {

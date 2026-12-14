@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy import text
 from accounts import current_user
+from analysis import Answer, Ask, explain
 from database import database
 from responses import ComparisonItem, Experiment, ExperimentDetail, RecordedEvent, RecordedMetric, Replay
 
@@ -50,6 +51,15 @@ def compare(a: UUID, b: UUID, user=Depends(current_user)):
     with database().connect() as db:
         return [dict(detail(db, user["id"], eid, finalized=True),
                      metrics=history(db, eid, "metrics"), events=history(db, eid, "events")) for eid in (a, b)]
+
+
+@router.post("/explain", response_model=Answer)
+def explain_comparison(body: Ask, user=Depends(current_user)):
+    with database().connect() as db:
+        rows = [detail(db, user["id"], eid, finalized=True) for eid in body.experimentIds]
+        runs = [dict(row, metrics=history(db, row["id"], "metrics"), events=history(db, row["id"], "events"))
+                for row in rows]
+    return explain(runs, body)
 
 
 @router.get("/{eid}", response_model=ExperimentDetail)
