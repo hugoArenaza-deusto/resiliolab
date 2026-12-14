@@ -23,6 +23,10 @@ class PacketWriter:
         self.db.execute("INSERT INTO hop VALUES (?, ?)", (number, target))
         self.db.execute("UPDATE packet SET node=?, updated=? WHERE id=?", (target, now, number))
 
+    def weather(self, number, results):
+        self.db.execute("UPDATE packet SET payload=json_set(payload, '$.weather', json(?)) WHERE id=?",
+                        (json.dumps(results), number))
+
     def finish(self, number, outcome, now):
         self.db.execute("UPDATE packet SET state=?, updated=? WHERE id=?", (outcome, now, number))
 

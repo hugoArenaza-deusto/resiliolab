@@ -33,3 +33,5 @@ La guía de arquitecturas ofrece tres escenarios de aprendizaje. El inspector pe
 2026-12-14T12:32:22+01:00 · UI-17 verificada en localhost. Ayuda contextual en las propiedades del editor. UI-02 continúa pendiente de revisión de Hugo.
 
 2026-12-14T17:16:27+01:00 · UI-18 verificada. Estudio reúne las seis fichas de nodos y enlaza con la guía. Revisión visual de Hugo pendiente en UI-02.
+
+2026-12-14T17:53:27+01:00 · UI-19 verificada. Open-Meteo se activa en cada API externa. La guía incluye Tiempo bajo demanda y Estación meteorológica. Revisión manual en docs/validacion-e2e.md.

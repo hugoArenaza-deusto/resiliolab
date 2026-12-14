@@ -37,7 +37,6 @@ class Run:
     spike_window: dict | None = None
     scenario_id: str | None = None
     scenario_name: str = ""
-    observations: list = field(default_factory=list)
     history: list = field(default_factory=list)
     experiment: str | None = None
     flushed: int = 0
@@ -67,13 +66,13 @@ class Manager:
             self.packet_dir = TemporaryDirectory(prefix="resiliolab-packets-")
         return Path(self.packet_dir.name) / run.id
 
-    def create(self, owner, graph, seed, duration, scenario_id=None, scenario_name="", observations=None, spike_window=None):
+    def create(self, owner, graph, seed, duration, scenario_id=None, scenario_name="", spike_window=None):
         if len(self.runs) >= 32:
             raise HTTPException(503, "Límite de ejecuciones en memoria")
         if sum(r.status not in TERMINAL for r in self.runs.values()) >= 6:
             raise HTTPException(503, "Workers y cola de admisión ocupados")
         run = Run(owner, graph, seed, duration, scenario_id=scenario_id, scenario_name=scenario_name,
-                  observations=observations or [], spike_window=spike_window)
+                  spike_window=spike_window)
         self.runs[run.id] = run
         self.start_waiting()
         return run.descriptor()
@@ -87,8 +86,7 @@ class Manager:
                 run.commands = self.context.Queue(32)
                 run.updates = self.context.Queue(64)
                 run.process = self.context.Process(target=run_worker, daemon=True, args=(
-                    run.topology, run.seed, run.duration, run.commands, run.updates, run.spike_window, self.packet_path(run),
-                    next(iter(run.observations), None)))
+                    run.topology, run.seed, run.duration, run.commands, run.updates, run.spike_window, self.packet_path(run)))
                 run.process.start()
                 slots -= 1
 
@@ -109,6 +107,8 @@ class Manager:
             return result
         if run.status in TERMINAL or not run.process:
             raise HTTPException(409, "La simulación no admite comandos en este estado")
+        if data["type"] in ("SPEED", "STEP") and any(n.get("apiMode") == "OPEN_METEO" for n in run.topology.get("nodes", [])):
+            raise HTTPException(409, "Las simulaciones con Open-Meteo funcionan a 1×")
         if len(run.seen) >= 4096:
             raise HTTPException(429, "Límite de comandos de la ejecución")
         try:
@@ -120,6 +120,12 @@ class Manager:
         return result
 
     def publish(self, run, kind, sim_time, payload):
+        # Record real exchanges as durable events, including those after Save.
+        for observation in payload.pop("observations", []):
+            self.publish(run, "state", sim_time, {
+                "status": payload["status"], "speed": payload["speed"], "metrics": payload["metrics"],
+                "observation": observation, "command": "OPEN_METEO"
+            })
         run.status, run.sim_time, run.payload = payload["status"], sim_time, payload
         run.seq += 1
         message = {"simulationId": run.id, "sequence": run.seq, "simulationTime": sim_time,
@@ -147,7 +153,7 @@ class Manager:
                                 config=dict(seed=run.seed, maxSimulationSeconds=run.duration, spikeWindow=run.spike_window))
                 run.experiment = await asyncio.to_thread(
                     archive.reserve, run.owner, run.id, run.scenario_id, snapshot,
-                    run.seed, run.seq, run.observations)
+                    run.seed, run.seq, [])
         return {"experimentId": run.experiment}
 
     async def write_batch(self, run):

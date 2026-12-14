@@ -21,6 +21,10 @@ export type GraphNode = {
   queueLimit: number;
   serviceMs: number;
   requestsPerSecond: number;
+  pattern?: 'RANDOM' | 'PERIODIC';
+  intervalSeconds?: number;
+  apiMode?: 'SIMULATED' | 'OPEN_METEO';
+  city?: 'bilbao' | 'madrid' | 'vitoria';
   queuePolicy?: 'FIFO' | 'PRIORITY';
   balancePolicy?: 'ROUND_ROBIN' | 'LEAST_CONNECTIONS';
   replicas?: number;

@@ -177,6 +177,41 @@
           "title": "Requestkeys",
           "type": "array"
         },
+        "pattern": {
+          "default": "RANDOM",
+          "enum": [
+            "RANDOM",
+            "PERIODIC"
+          ],
+          "title": "Pattern",
+          "type": "string"
+        },
+        "intervalSeconds": {
+          "default": 60,
+          "maximum": 600,
+          "minimum": 1,
+          "title": "Intervalseconds",
+          "type": "number"
+        },
+        "apiMode": {
+          "default": "SIMULATED",
+          "enum": [
+            "SIMULATED",
+            "OPEN_METEO"
+          ],
+          "title": "Apimode",
+          "type": "string"
+        },
+        "city": {
+          "default": "bilbao",
+          "enum": [
+            "bilbao",
+            "madrid",
+            "vitoria"
+          ],
+          "title": "City",
+          "type": "string"
+        },
         "requestsPerSecond": {
           "default": 8,
           "maximum": 100,

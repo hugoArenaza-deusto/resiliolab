@@ -27,7 +27,7 @@ Los contratos están en contracts y la especificación en docs/design. PLANS.md 
 
 Pulsa **Guardar experimento** mientras el motor está en marcha o pausado. La grabación conserva también las muestras del principio. Pulsa **Finalizar**, vuelve a la biblioteca y abre **Mis experimentos**. Actualiza hasta ver FINALIZED. En **Reproducir**, el selector de tiempo recorre las muestras guardadas a un segundo simulado de intervalo. Puedes seleccionar dos experimentos finalizados para comparar sus resultados. Cada cuenta tiene diez plazas.
 
-Para comparar políticas, duplica un escenario, conserva su semilla, secuencia de claves, duración y demanda, y cambia una sola política. Activa **Enviar la consulta de Open-Meteo por el laboratorio al simular** para inspeccionar la observación en el paquete inicial a velocidad 0,01×. Si el proveedor falla, el integrador puede reutilizar la última observación disponible en su caché. El replay lee la observación almacenada en PostgreSQL y funciona aunque el proveedor esté desconectado.
+Para comparar políticas, duplica un escenario, conserva su semilla, secuencia de claves, duración y demanda, y cambia una sola política. En **API externa → Modo de API**, elige **Real · Open-Meteo** y selecciona la ciudad. Cada solicitud que llega a ese nodo y obtiene plaza puede consultar al proveedor. El laboratorio limita las llamadas reales a una cada cinco segundos y espera un minuto tras un fallo. La simulación funciona a 1×. Una caché en el grafo permite reutilizar la respuesta por clave. El replay lee las observaciones guardadas en PostgreSQL.
 
 ## Pruebas
 

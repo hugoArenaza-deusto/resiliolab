@@ -6,7 +6,7 @@ import { kinds, type GraphNode, type Scenario } from './editorStore';
 import { api } from './api';
 type Metrics = {
   packetCount?: number;
-  weatherPacket?: boolean;
+  weatherPacket?: number | null;
   traffic?: Record<string, string[]>;
   generated: number;
   admitted: number;
@@ -36,10 +36,11 @@ type Payload = {
 type Packet = {
   id: number; source: string; node: string; started: number; updated: number; state: string;
   hops: string[];
-  payload: {key: string; priority: number; observation?: {
+  payload: {key: string; priority: number; weather?: {
+    nodeId: string; city: string; cacheId?: string; error?: string;
     cached: boolean; stale: boolean; observedAt: string; httpStatus: number; responseTimeMs: number;
     exchange?: {method: string; url: string; body: null; response: unknown};
-  }};
+  }[]};
 };
 const packetStates: Record<string, string> = {
   inFlight: 'En curso', completed: 'Completado', rateLimited: 'Rechazado por límite',
@@ -61,7 +62,7 @@ const states: Record<string, string> = {
   COMPLETED: 'Completada', STOPPED: 'Finalizada', FAILED: 'Error'
 };
 const operations: Record<string, string> = {
-  TRAFFIC_SPIKE: 'Pico de tráfico', ABUSIVE_TRAFFIC: 'Tráfico abusivo',
+  OPEN_METEO: 'Respuesta real de Open-Meteo', TRAFFIC_SPIKE: 'Pico de tráfico', ABUSIVE_TRAFFIC: 'Tráfico abusivo',
   RATE_LIMIT: 'Límite de tráfico', COMPONENT_FAILURE: 'Caída', DEPENDENCY_DEGRADATION: 'Degradación',
   CIRCUIT_BREAKER: 'Circuit breaker', CACHING: 'Caché', SCALING: 'Escalado',
   STEP: 'Avance de un evento', SPEED: 'Velocidad', PAUSE: 'Pausa', RESUME: 'Reanudación', STOP: 'Fin manual'
@@ -233,7 +234,8 @@ export function Live({
     id: node.id, position: node.position, sourcePosition: Position.Right, targetPosition: Position.Left,
     data: {component: node}
   })));
-  const weather = packet?.payload.observation;
+  const real = scenario.topology.nodes.some(node => node.apiMode === 'OPEN_METEO');
+  const randomTraffic = scenario.topology.nodes.some(node => node.kind === 'generator' && node.pattern !== 'PERIODIC');
   const nodeName = (key: string) => scenario.topology.nodes.find(node => node.id === key)?.label ?? key;
   const active = status === 'RUNNING' || status === 'PAUSED';
   const crisis = (name: string, enabled: boolean, nodeId?: string) =>
@@ -251,9 +253,11 @@ export function Live({
       <div><h1>{scenario.name}</h1>
         <span className="status-chip" data-state={status}>{status ? states[status] : 'Conectando'} · {snapshot?.simulationTime.toFixed(2) ?? '—'} / {scenario.config.maxSimulationSeconds} s</span>
       </div>
-    <div className="run-controls"><button disabled={!active} onClick={() => command(status === 'PAUSED' ? 'RESUME' : 'PAUSE')}>{status === 'PAUSED' ? 'Reanudar' : 'Pausar'}</button>
-    {status === 'PAUSED' && <button onClick={() => command('STEP')}>Un evento</button>}
-    <select aria-label="Velocidad" disabled={!active} value={snapshot?.payload?.speed ?? 1} onChange={e => command('SPEED', {
+    <div className="run-controls">
+    <button disabled={!active} onClick={() => command(status === 'PAUSED' ? 'RESUME' : 'PAUSE')}>{status === 'PAUSED' ? 'Reanudar' : 'Pausar'}</button>
+    {!real && status === 'PAUSED' && <button onClick={() => command('STEP')}>Un evento</button>}
+    {real && <small>Open-Meteo · tiempo real</small>}
+    <select aria-label="Velocidad" disabled={!active || real} value={snapshot?.payload?.speed ?? 1} onChange={e => command('SPEED', {
           speed: Number(e.target.value)
         })}>{[0.01, 0.1, 0.5, 1, 2, 4].map(s => <option key={s} value={s}>{s}×</option>)}</select>
     <button disabled={!active} onClick={() => command('STOP')}>Finalizar</button>
@@ -279,7 +283,7 @@ export function Live({
         return {...node,
           className: [selected === node.id && 'inspected', (metric?.down || metric?.degraded) && 'affected', highlighted === node.id && 'packet-location'].filter(Boolean).join(' '),
           data: {component, label: <span className="component-label"><Icon name={component.kind}/>
-            <span>{component.label}<small>{state || kinds[component.kind]}{highlighted === node.id && ' · #' + packet?.id}</small></span></span>}};
+            <span>{component.label}<small>{state || (component.apiMode === 'OPEN_METEO' ? 'Open-Meteo · real' : kinds[component.kind])}{highlighted === node.id && ' · #' + packet?.id}</small></span></span>}};
       })} edges={scenario.topology.edges.map(edge => ({
         ...edge, className: inspected?.hops.some((node, i, route) =>
           node === edge.target && route[i - 1] === edge.source && (hop === undefined || i === hop)) ? 'packet-route' : undefined,
@@ -295,7 +299,8 @@ export function Live({
         {target && <button className="reset-inspector" onClick={() => select('')}>← Tráfico global</button>}
         {finished && <p>La simulación ha terminado. Puedes revisar las métricas y los paquetes.</p>}
         {target && <h2><Icon name={target.kind}/>{kinds[target.kind]}</h2>}
-        {target?.kind === 'generator' && <p>{target.requestsPerSecond} solicitudes/s de base · prioridad {target.requestPriority ?? 1}</p>}
+        {target?.kind === 'generator' && <p>{target.pattern === 'PERIODIC' ? 'Cada ' + target.intervalSeconds + ' s' : target.requestsPerSecond + ' solicitudes/s de base'} · prioridad {target.requestPriority ?? 1}</p>}
+        {target?.apiMode === 'OPEN_METEO' && <p>Open-Meteo · {target.city} · máximo una llamada cada 5 s. Consulta el resultado en Paquetes.</p>}
         {n && <dl className="node-stats">
           <div><dt>En curso</dt><dd>{n.active}</dd></div>
           <div><dt>En cola</dt><dd>{n.queued}</dd></div>
@@ -303,12 +308,12 @@ export function Live({
         </dl>}
         {m && !n && <>
           <p>{target ? 'Estas medidas afectan a todos los generadores.' : 'Selecciona un nodo del grafo para ver su actividad y probar una caída o una defensa.'}</p>
-          <fieldset disabled={!active}><legend>Crisis de tráfico</legend>
+          <fieldset disabled={!active || !randomTraffic}><legend>Crisis de tráfico</legend>
         <Measure label={m.spike ? 'Retirar pico' : 'Inyectar pico ×4'} pressed={m.spike}
-          effect={m.spike ? 'Restaura el ritmo habitual de los generadores.' : 'Multiplica por cuatro la tasa de generación. Observa si crecen las colas y la latencia.'}
+          effect={m.spike ? 'Restaura el ritmo habitual de los generadores.' : 'Multiplica por cuatro la tasa de los generadores aleatorios. Observa si crecen las colas y la latencia.'}
           onClick={() => crisis('TRAFFIC_SPIKE', !m.spike)}/>
-        <Measure label={m.abusiveTraffic ? 'Retirar tráfico abusivo' : 'Simular tráfico abusivo'} pressed={m.abusiveTraffic}
-          effect={m.abusiveTraffic ? 'Detiene las nuevas solicitudes abusivas.' : 'Añade solicitudes con la clave abuse al doble de la tasa base. Compiten por los mismos recursos.'}
+        <Measure disabled={real} label={m.abusiveTraffic ? 'Retirar tráfico abusivo' : 'Simular tráfico abusivo'} pressed={m.abusiveTraffic}
+          effect={real ? 'El tráfico abusivo está deshabilitado con proveedores reales.' : m.abusiveTraffic ? 'Detiene las nuevas solicitudes abusivas.' : 'Añade solicitudes con la clave abuse al doble de la tasa base. Compiten por los mismos recursos.'}
           onClick={() => crisis('ABUSIVE_TRAFFIC', !m.abusiveTraffic)}/>
           </fieldset>
           <fieldset disabled={!active}><legend>Protección</legend>
@@ -362,7 +367,7 @@ export function Live({
       {panel === 'Paquetes' && <>
     <fieldset className="packet-inspector"><legend>Inspector de paquetes</legend>
       {packetCount === 0 ? <p>Esperando la primera solicitud del generador…</p> : <>
-        <div className="actions">{m?.weatherPacket && <button onClick={() => selectPacket(1)}>Open-Meteo · #1</button>}<label>Paquete (1–{packetCount})<input type="number" min={1} max={packetCount}
+        <div className="actions">{m?.weatherPacket && <button onClick={() => selectPacket(m.weatherPacket!)}>Open-Meteo · #{m.weatherPacket}</button>}<label>Paquete (1–{packetCount})<input type="number" min={1} max={packetCount}
           key={number} defaultValue={number} onBlur={e => {
             const value = e.target.valueAsNumber;
             if (Number.isInteger(value) && value >= 1 && value <= packetCount) selectPacket(value);
@@ -373,7 +378,7 @@ export function Live({
           <button disabled={number === packetCount} onClick={() => selectPacket(packetCount)}>Último paquete</button>
         </div>
         {packetError && <p role="alert">{packetError}</p>}
-        {packet ? <div className="packet-detail"><div><strong>Paquete #{packet.id}{weather && ' · Open-Meteo'}</strong>
+        {packet ? <div className="packet-detail"><div><strong>Paquete #{packet.id}{packet.payload.weather && ' · Open-Meteo'}</strong>
           <p>{packet.state === 'inFlight' && !active ? 'Sin finalizar' : (packetStates[packet.state] ?? packet.state)}</p>
           <p>Origen · {nodeName(packet.source)}<br/>Último nodo visitado · {nodeName(packet.node)}</p>
           <small>Creado a {packet.started.toFixed(4)} s · última actividad a {packet.updated.toFixed(4)} s</small>
@@ -381,10 +386,22 @@ export function Live({
             aria-pressed={index === (hop ?? packet.hops.length - 1)} onClick={() => setStep({packet: packet.id, index})}>
             {index + 1} · {nodeName(node)}</button>)}
             {hop !== undefined && <button onClick={() => setStep(null)}>Seguir en directo</button>}</div>
-        </div><div>{weather?.exchange ? <><strong>Petición de Open-Meteo</strong>
-          <pre>{weather.exchange.method} {weather.exchange.url}</pre><p>GET sin cuerpo · HTTP {weather.httpStatus} · {weather.responseTimeMs} ms</p>
-          <small>{weather.stale ? 'Última respuesta disponible' : weather.cached ? 'Respuesta de caché' : 'Consulta al proveedor'} · {new Date(weather.observedAt).toLocaleString()}</small>
-          <details><summary>Respuesta JSON del proveedor</summary><pre>{JSON.stringify(weather.exchange.response, null, 2)}</pre></details></> : <><strong>Payload simulado</strong><pre>{JSON.stringify(packet.payload, null, 2)}</pre></>}</div></div>
+        </div><div>
+          <strong>Clave {packet.payload.key} · prioridad {packet.payload.priority}</strong>
+          {packet.payload.weather?.map((result, index) => <div key={index}>
+            <p>{nodeName(result.nodeId)} · {result.city}</p>
+            {result.error ? <p>{result.error === 'limited' ? 'Límite de llamadas reales. Sin consulta al proveedor.'
+              : result.error === 'timeout' ? 'Tiempo agotado' : 'Proveedor no disponible'} {result.httpStatus && 'HTTP ' + result.httpStatus}</p>
+            : result.exchange && <>
+              <strong>{result.cacheId ? 'Respuesta reutilizada por ' + nodeName(result.cacheId) : 'Consulta real a Open-Meteo'}</strong>
+              <pre>{result.exchange.method} {result.exchange.url}</pre>
+              <p>HTTP {result.httpStatus} · {result.responseTimeMs} ms en la consulta original</p>
+              <small>{new Date(result.observedAt).toLocaleString()}</small>
+              <details><summary>Respuesta JSON del proveedor</summary><pre>{JSON.stringify(result.exchange.response, null, 2)}</pre></details>
+            </>}
+          </div>)}
+          {!packet.payload.weather && <pre>{JSON.stringify(packet.payload, null, 2)}</pre>}
+        </div></div>
           : !packetError && <p>Cargando paquete…</p>}
       </>}
     </fieldset>

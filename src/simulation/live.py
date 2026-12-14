@@ -10,7 +10,6 @@ from starlette.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from contracts import Command, CreateSimulation, Simulation
 from manager import Manager
-from weather import observe_weather
 from packets import read_packet
 from responses import Packet, Receipt, Saved, Snapshot
 
@@ -38,17 +37,10 @@ def live_router(current_user, owned_scenario):
     async def create(body: CreateSimulation, user=Depends(current_user)):
         scenario = await run_in_threadpool(owned_scenario, user["id"], body.scenarioId)
         config = scenario["config"]
-        observations = []
-        if body.observeWeather:
-            obs = await observe_weather()
-            observations.append(obs.model_dump(mode="json"))
-            for node in scenario["topology"]["nodes"]:
-                if node["kind"] == "external":
-                    node["serviceMs"] = max(1, min(5000, round(obs.responseTimeMs)))
         return manager.create(user["id"], scenario["topology"],
                               body.seed if body.seed is not None else config["seed"],
                               body.maxSimulationSeconds or config["maxSimulationSeconds"],
-                              str(body.scenarioId), scenario["name"], observations, config.get("spikeWindow"))
+                              str(body.scenarioId), scenario["name"], spike_window=config.get("spikeWindow"))
 
     @router.get("/api/simulations/{run_id}", response_model=Snapshot)
     @router.get("/api/simulations/{run_id}/snapshot", response_model=Snapshot)

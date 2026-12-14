@@ -190,7 +190,7 @@ Una prueba local de interfaz con dependencias gráficas sustituidas ejercitó la
 
 - [x] UI-07 · Inspeccionar cada solicitud por ID, payload, estado y saltos, con velocidades de 0,01×, 0,1× y 0,5×. Índice temporal privado por simulación.
 - [x] UI-08 · Agrupar crisis y mitigaciones y describir el efecto de cada intervención junto a su control.
-- [x] UI-09 · Representar la consulta meteorológica inicial como paquete #1 e inspeccionar el GET, la respuesta JSON y su procedencia.
+- [x] UI-09 · Inspeccionar el GET, la respuesta JSON y su procedencia. UI-19 sustituye la inyección inicial por la consulta al alcanzar el nodo.
 - [x] UI-10 · Identificar la pestaña de la SPA con un favicon de topología.
 - [x] UI-11 · Abrir ejemplos editables desde la guía de arquitecturas y comparar sus resultados con la misma carga.
 
@@ -205,3 +205,5 @@ Verificación local de UI-07 a UI-11: 26 pruebas de motor, contratos, autorizaci
 - [x] UI-16 · Agrupar ocho prácticas por tema y explicar la función y configuración de cada nodo. Chromium recorrió las ocho fichas y ejecutó las cinco aplicaciones. Evidencia de UI-15 y UI-16 en test-results/acceptance-20261214T122402-KvSDrE.log.
 - [x] UI-17 · Consultar el propósito de los seis tipos de nodo y la ayuda de las doce propiedades en el inspector. Chromium abrió y cerró las ayudas conservando los valores. Evidencia en test-results/acceptance-20261214T123000-9YGIPF.log.
 - [x] UI-18 · Consultar los seis tipos de nodo en Estudio, desplegar ejemplos y pasar a las prácticas. Chromium verificó el recorrido en test-results/acceptance-20261214T171355-6AToqI.log.
+
+- [x] UI-19 · Open-Meteo por nodo, generador periódico, prácticas bajo demanda y estación, caché de respuestas e inspección del GET y replay. Chromium verificó llegada al nodo, bloqueo de aceleración, acierto de caché y persistencia. Evidencia local en test-results/acceptance-20261214T175048-IdIXgL.log.

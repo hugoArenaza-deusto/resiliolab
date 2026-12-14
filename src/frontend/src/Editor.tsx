@@ -8,12 +8,10 @@ import { api } from './api';
 import { checkConnection, kinds, useEditor, type FlowNode, type Kind, type Scenario } from './editorStore';
 export function Editor({
   scenario,
-  done, simulate, observeWeather, setObserveWeather,
+  done, simulate,
   back
 }: {
   scenario: Scenario;
-  observeWeather: boolean;
-  setObserveWeather: (value: boolean) => void;
   simulate: (s: Scenario) => Promise<void>;
   done: (s: Scenario) => void;
   back: () => void;
@@ -185,9 +183,33 @@ export function Editor({
       <NodeField field="label"><input value={node.data.label} onChange={e => store.update(node.id, {
           label: e.target.value
         })} /></NodeField>
-    {(node.data.kind === 'generator' ? (['requestsPerSecond'] as const) : (['capacity', 'queueLimit', 'serviceMs'] as const)).map(key => <NodeField key={key} field={key}><input type="number" value={node.data[key]} onChange={e => store.update(node.id, {
-          [key]: +e.target.value
-        })} /></NodeField>)}
+    {node.data.kind === 'external' && <>
+      <NodeField field="apiMode"><select value={node.data.apiMode ?? 'SIMULATED'}
+        onChange={e => store.update(node.id, {apiMode: e.target.value as FlowNode['data']['apiMode']})}>
+        <option value="SIMULATED">Simulado</option><option value="OPEN_METEO">Real · Open-Meteo</option>
+      </select></NodeField>
+      {node.data.apiMode === 'OPEN_METEO' && <>
+        <NodeField field="city"><select value={node.data.city ?? 'bilbao'}
+          onChange={e => store.update(node.id, {city: e.target.value as FlowNode['data']['city']})}>
+          <option value="bilbao">Bilbao</option><option value="madrid">Madrid</option><option value="vitoria">Vitoria</option>
+        </select></NodeField>
+        <small>Tiempo real a 1×. El laboratorio permite una consulta cada 5 s entre todas las ejecuciones. Las demás se marcan como limitadas.</small>
+      </>}
+    </>}
+    {node.data.kind === 'generator' ? <>
+      <NodeField field="pattern"><select value={node.data.pattern ?? 'RANDOM'}
+        onChange={e => store.update(node.id, {pattern: e.target.value as FlowNode['data']['pattern']})}>
+        <option value="RANDOM">Aleatorio</option><option value="PERIODIC">Periódico</option>
+      </select></NodeField>
+      {node.data.pattern === 'PERIODIC'
+        ? <NodeField field="intervalSeconds"><input type="number" min={1} max={600} step="any"
+            value={node.data.intervalSeconds ?? 60} onChange={e => store.update(node.id, {intervalSeconds: +e.target.value})}/></NodeField>
+        : <NodeField field="requestsPerSecond"><input type="number" min={0.1} max={100} step="any"
+            value={node.data.requestsPerSecond} onChange={e => store.update(node.id, {requestsPerSecond: +e.target.value})}/></NodeField>}
+    </> : (['capacity', 'queueLimit', 'serviceMs'] as const).map(key =>
+      key === 'serviceMs' && node.data.apiMode === 'OPEN_METEO' ? null :
+      <NodeField key={key} field={key}><input type="number" value={node.data[key]}
+        onChange={e => store.update(node.id, {[key]: +e.target.value})}/></NodeField>)}
     {node.data.kind === 'generator' && <NodeField field="requestKeys"><input
       key={node.id} defaultValue={(node.data.requestKeys ?? ['weather']).join(', ')}
       onBlur={e => store.update(node.id, {requestKeys: e.target.value.split(',').map(s => s.trim())})} /></NodeField>}
@@ -214,7 +236,6 @@ export function Editor({
     <div className="field"><label htmlFor="editor-destino">Destino</label><select id="editor-destino" value={target} onChange={e => setTarget(e.target.value)}><option value="">Seleccionar</option>{store.nodes.map(n => <option key={n.id} value={n.id}>{n.data.label}</option>)}</select></div>
     <button disabled={!source || !target} onClick={() => connect(source, target)}>Conectar</button></div>
 
-    <label><input type="checkbox" checked={observeWeather} onChange={e => setObserveWeather(e.target.checked)}/>Incluir la consulta de Open-Meteo como paquete #1 (inicio a 0,01×)</label>
     <button className="primary" disabled={busy || !name.trim()} onClick={() => save()}>Guardar escenario</button> <button disabled={busy || !name.trim()} onClick={() => save(true)}>Guardar y simular</button>{!choosing && <p role="status">{message}</p>}
   </section>;
 }

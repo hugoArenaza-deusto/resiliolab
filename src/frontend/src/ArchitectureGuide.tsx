@@ -18,7 +18,8 @@ const matchConfig = {seed: 42, maxSimulationSeconds: 30, spikeWindow: {start: 10
 const match = {...node('fans', 'Aficionados', 'generator', 0, 100, 1),
   requestsPerSecond: 10, requestKeys: ['derbi', 'final', 'derbi']};
 
-const topics = ['Caché y consultas repetidas', 'Capacidad y reparto de carga', 'Fallos en cadena'] as const;
+const realProvider: GraphNode = {...provider, label: 'Open-Meteo', apiMode: 'OPEN_METEO', city: 'bilbao'};
+const topics = ['Open-Meteo en tiempo real', 'Caché y consultas repetidas', 'Capacidad y reparto de carga', 'Fallos en cadena'] as const;
 type Lesson = {
   scenario: Scenario;
   topic: typeof topics[number];
@@ -28,6 +29,45 @@ type Lesson = {
   exercise: string;
 };
 export const lessons: Lesson[] = [
+  {
+    scenario: {name: 'Tiempo bajo demanda', config: {seed: 42, maxSimulationSeconds: 30}, topology: {
+      nodes: [{...clients, requestsPerSecond: 1, requestKeys: ['bilbao']},
+        node('gateway','Entrada','gateway',200,100,2), {...weatherService, position: {x: 400, y: 100}},
+        node('cache','Tiempo reciente','cache',600,100,2), {...realProvider, position: {x: 800, y: 100}}],
+      edges: [edge('clients','gateway','route'), edge('gateway','weather','route'),
+        edge('weather','cache','lookup'), edge('cache','provider','dependency')]
+    }},
+    topic: 'Open-Meteo en tiempo real',
+    question: '¿Cuántas consultas reales necesita una app para mostrar el tiempo a varios usuarios?',
+    flow: 'Clientes → Entrada → Pronóstico → Tiempo reciente → Open-Meteo si falta la clave',
+    roles: {
+      clients: 'Simula visitas aleatorias a la misma previsión.',
+      gateway: 'Envía cada consulta al servicio de pronóstico.',
+      weather: 'Pide el resultado de Bilbao y espera a que vuelva.',
+      cache: 'Guarda el JSON recibido. Las siguientes consultas con la misma clave terminan aquí.',
+      provider: 'Hace un GET real al llegar la primera consulta. El integrador limita las salidas a una cada 5 s.'
+    },
+    exercise: 'Abre Paquetes y compara las dos primeras peticiones. Busca el GET original y el nombre de la caché en la segunda. Desactiva la caché para ver qué ocurre con las consultas seguidas.'
+  },
+  {
+    scenario: {name: 'Estación meteorológica', config: {seed: 42, maxSimulationSeconds: 35}, topology: {
+      nodes: [{...clients, label: 'Reloj', pattern: 'PERIODIC', intervalSeconds: 10, requestKeys: ['bilbao']},
+        {...weatherService, label: 'Monitor'}, {...realProvider, position: {x: 440, y: 25}},
+        node('readings','Mediciones','database',440,175,12)],
+      edges: [edge('clients','weather','route'), edge('weather','provider','dependency'),
+        edge('weather','readings','dependency')]
+    }},
+    topic: 'Open-Meteo en tiempo real',
+    question: '¿Cómo tomar una lectura cada diez segundos sin esperar a que entre un usuario?',
+    flow: 'Reloj → Monitor. Primero consulta Open-Meteo y después simula la escritura en Mediciones.',
+    roles: {
+      clients: 'Emite al inicio y cada 10 segundos.',
+      weather: 'Coordina la consulta y la escritura en ese orden.',
+      provider: 'Obtiene una medición real en la ubicación elegida.',
+      readings: 'Simula el tiempo de escritura si la consulta tuvo éxito. Guarda el experimento para conservar las observaciones reales.'
+    },
+    exercise: 'Compara los instantes de creación de los paquetes y sus latencias HTTP. Prueba otra ubicación desde el nodo Open-Meteo.'
+  },
   {
     scenario: {name: 'Fútbol · Marcadores en directo', config: matchConfig, topology: {
       nodes: [match, {...node('scores','Marcadores','service',200,100,12), capacity: 4},
@@ -177,10 +217,10 @@ export const lessons: Lesson[] = [
 
 function settings(node: GraphNode) {
   if (node.kind === 'generator') {
-    return [node.requestsPerSecond + ' solicitudes/s', 'Prioridad ' + (node.requestPriority ?? 1),
+    return [node.pattern === 'PERIODIC' ? 'Cada ' + node.intervalSeconds + ' s' : node.requestsPerSecond + ' solicitudes/s', 'Prioridad ' + (node.requestPriority ?? 1),
       'Claves en orden ' + node.requestKeys?.join(' → ')].join(' · ');
   }
-  const values = [node.serviceMs + ' ms', node.capacity === 1 ? '1 plaza' : node.capacity + ' plazas',
+  const values = [node.apiMode === 'OPEN_METEO' ? 'Real · ' + node.city : node.serviceMs + ' ms', node.capacity === 1 ? '1 plaza' : node.capacity + ' plazas',
     'Cola ' + (node.queuePolicy ?? 'FIFO') + ' de ' + node.queueLimit];
   if (node.kind === 'cache') values.push((node.cachePolicy ?? 'LRU') + ' · ' + (node.cacheCapacity ?? 8) + ' claves');
   if (node.kind === 'gateway') values.push(node.balancePolicy ?? 'ROUND_ROBIN');
@@ -195,7 +235,7 @@ export function ArchitectureGuide({open}: {open: (scenario: Scenario) => void}) 
       <summary>Cómo leer una arquitectura</summary>
       <p>Un generador crea peticiones. El gateway elige una ruta. Un microservicio atiende la petición y consulta sus dependencias en orden. Una caché puede acortar el recorrido si ya conoce la clave.</p>
       <p>Las plazas indican cuántas peticiones se atienden a la vez. Cuando se ocupan, las siguientes esperan en cola. Si se llena, el nodo rechaza la siguiente petición. Los milisegundos indican el trabajo propio de cada nodo. Las esperas y las dependencias se suman al recorrido.</p>
-      <p>Las API y las bases de datos del grafo son simuladas. Puedes seguir cada salto en Paquetes. Si activas Open-Meteo, el primer paquete incorpora la observación de Bilbao y se usa la latencia observada para las API externas.</p>
+      <p>Las API externas empiezan en modo simulado. Si eliges Open-Meteo, el escenario funciona a 1×. En Paquetes puedes distinguir una llamada real de una respuesta recuperada de la caché del grafo.</p>
     </details>
     {topics.map(topic => <section key={topic}>
       <h2>{topic}</h2>

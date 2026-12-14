@@ -19,6 +19,12 @@ Compose inicia PostgreSQL 16, el motor Python con FastAPI, SimPy y Alembic, el i
 
 Los Dockerfiles instalan las dependencias. Para desarrollo fuera de los contenedores, usa Python 3.12 con `pip install -r simulation/requirements-dev.txt` dentro de un entorno virtual y ejecuta `npm install` en frontend, gateway e integrations con Node 22.18 o posterior. El despliegue integrado utiliza los nombres DNS internos de Compose.
 
+## Probar Open-Meteo en un escenario
+
+En Guía de arquitecturas abre Tiempo bajo demanda o Estación meteorológica. En el editor puedes elegir entre una API simulada y Open-Meteo para Bilbao, Madrid o Vitoria. La ubicación se configura en el nodo. En Paquetes puedes consultar el GET, su duración y el JSON recibido, o identificar la caché que reutilizó el resultado. Las prácticas con API real funcionan a 1× y admiten pausa y reanudación. Una llamada ya enviada puede terminar durante la pausa y el motor procesa su resultado al reanudar.
+
+El integrador admite una llamada real de los escenarios cada cinco segundos en todo el despliegue. Tras un error espera un minuto. Las solicitudes que exceden el límite se rechazan. La pestaña Meteorología conserva su propia caché de consulta manual. El generador periódico emite en el segundo cero y repite en el intervalo indicado. El pico solo modifica los generadores aleatorios.
+
 ## Configuración y API
 
 El script de preparación crea .env a partir de .env.example y genera POSTGRES_PASSWORD. GATEWAY_PORT y PUBLIC_ORIGIN deben corresponder al mismo puerto. COOKIE_SECURE=false permite usar la cookie de sesión en HTTP de localhost. Open-Meteo requiere salida a Internet y no necesita clave. Las cinco plantillas de aplicaciones funcionan con tráfico simulado sin consultar al proveedor.

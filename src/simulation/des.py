@@ -8,9 +8,12 @@ from policies import CircuitBreaker, KeyCache, TokenBucket
 
 
 class Model:
-    def __init__(self, topology, seed, packets=None):
+    def __init__(self, topology, seed, packets=None, fetch_weather=None):
         self.env = simpy.Environment()
-        self.weather_packet = False
+        self.fetch_weather = fetch_weather
+        self.weather_results = {}
+        self.observations = []
+        self.last_weather_packet = None
         self.packets = packets
         self.packet_count = 0
         self.packet_by_process = {}
@@ -51,21 +54,27 @@ class Model:
         keys = node.get("requestKeys", ["weather"])
         sequence = 0
         while True:
-            rate = node["requestsPerSecond"] * (4 if self.spike else 1)
-            yield self.env.timeout(rng.expovariate(rate))
+            if node.get("pattern") == "PERIODIC":
+                if sequence:
+                    yield self.env.timeout(node["intervalSeconds"])
+            else:
+                rate = node["requestsPerSecond"] * (4 if self.spike else 1)
+                yield self.env.timeout(rng.expovariate(rate))
             self.counts["generated"] += 1
             self.env.process(self.request(node["id"], keys[sequence % len(keys)]))
             sequence += 1
 
     def generate_abuse(self, node, rng):
         while True:
+            if node.get("pattern") == "PERIODIC":
+                return
             if not self.abusive:
                 yield self.abuse_start
             yield self.env.timeout(rng.expovariate(node["requestsPerSecond"] * 2))
             if self.abusive:
                 self.counts["abusiveGenerated"] += 1
                 self.counts["generated"] += 1
-                self.env.process(self.request(node["id"], "abuse"))
+                self.env.process(self.request(node["id"], "abuse", abusive=True))
 
     def intervene(self, data):
         name = data.get("crisis") or data.get("defense")
@@ -126,20 +135,17 @@ class Model:
         self.routing[source] += 1
         return options[index]
 
-    def request(self, source, key, observation=None):
+    def request(self, source, key, abusive=False):
         self.packet_count += 1
         number = self.packet_count
         started = self.env.now
         payload = {"key": key, "priority": self.nodes[source].get("requestPriority", 1)}
-        if observation:
-            self.weather_packet = True
-            payload["observation"] = observation
         process = self.env.active_process
+        self.packet_by_process[process] = number
         if self.packets:
             self.packets.start(number, payload, source, started)
-            self.packet_by_process[process] = number
         try:
-            if self.limited and not self.bucket.admit(started):
+            if (abusive and self.fetch_weather) or (self.limited and not self.bucket.admit(started)):
                 outcome = "rateLimited"
             else:
                 self.counts["admitted"] += 1
@@ -149,6 +155,7 @@ class Model:
                 self.packets.finish(number, outcome, self.env.now)
         finally:
             self.packet_by_process.pop(process, None)
+            self.weather_results.pop(process, None)
         self.counts[outcome] += 1
         if outcome == "completed":
             self.recent.append((self.env.now, (self.env.now - started) * 1000))
@@ -184,6 +191,29 @@ class Model:
                 breaker.record(generation, self.env.now, result != "completed")
         return result
 
+    def record_weather(self, result):
+        process = self.env.active_process
+        number = self.packet_by_process[process]
+        results = self.weather_results.setdefault(process, [])
+        results.append(result)
+        self.last_weather_packet = number
+        if self.packets:
+            self.packets.weather(number, results)
+
+    def consult(self, node, deadline):
+        future = self.fetch_weather(node["city"])
+        if future is None:
+            result = {"error": "limited"}
+        else:
+            while not future.done() and self.env.now < deadline:
+                yield self.env.timeout(min(.02, deadline - self.env.now))
+            result = future.result() if future.done() else {"error": "timeout"}
+        self.record_weather({"nodeId": node["id"], "city": node["city"], **result})
+        if "error" in result:
+            return {"timeout": "timedOut", "limited": "rateLimited"}.get(result["error"], "componentFailed")
+        self.observations.append(result)
+        return "completed" if self.env.now < deadline else "timedOut"
+
     def serve(self, node_id, deadline, key, priority, balance):
         node = self.nodes[node_id]
         pool = self.pools[node_id]
@@ -201,13 +231,20 @@ class Model:
                 yield ticket | self.env.timeout(max(0, deadline - self.env.now))
             if not ticket.triggered or self.env.now >= deadline:
                 return "timedOut"
+            if node.get("apiMode") == "OPEN_METEO" and node_id not in self.degraded:
+                return (yield from self.consult(node, deadline))
             service = node["serviceMs"] / 1000 + (3 if node_id in self.degraded else 0)
             yield self.env.timeout(min(service, deadline - self.env.now))
             if self.env.now >= deadline:
                 return "timedOut"
             cache = self.caches.get(node_id) if node_id not in self.bypassed else None
+            process = self.env.active_process
             if cache and cache.lookup(key):
+                for observation in cache.entries[key] or ():
+                    self.record_weather({**observation, "cached": True, "cacheId": node_id})
                 return "completed"
+            if cache:
+                offset = len(self.weather_results.get(process, ()))
             if node["kind"] == "gateway":
                 return (yield from self.transfer(node_id, self.next_route(node_id), deadline, key, priority,
                                               node.get("balancePolicy", "ROUND_ROBIN")))
@@ -216,7 +253,7 @@ class Model:
                 if result != "completed":
                     return result
             if cache:
-                cache.store(key)
+                cache.store(key, self.weather_results.get(process, ())[offset:])
         return "completed"
 
     def prune(self):
@@ -231,7 +268,7 @@ class Model:
         totals = {k: self.counts[k] for k in
                   ("generated", "admitted", "completed", "rateLimited", "queueRejected", "timedOut", "componentFailed", "circuitOpen", "abusiveGenerated")}
         return {
-            **totals, "packetCount": self.packet_count, "weatherPacket": self.weather_packet, "source": "SIMULATED", "throughput": len(latencies),
+            **totals, "packetCount": self.packet_count, "weatherPacket": self.last_weather_packet, "source": "SIMULATED", "throughput": len(latencies),
             "avgMs": sum(latencies) / len(latencies) if latencies else None,
             "p95Ms": latencies[ceil(.95 * len(latencies)) - 1] if latencies else None,
             "queueLength": sum(len(r.queue) for key, pool in self.pools.items() for r in pool + self.draining[key]),

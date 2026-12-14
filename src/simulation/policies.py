@@ -38,12 +38,12 @@ class KeyCache:
             self.entries.move_to_end(key)
         return True
 
-    def store(self, key):
+    def store(self, key, value=None):
         if key in self.entries:
             return
         if len(self.entries) == self.capacity:
             self.entries.popitem(last=False)
-        self.entries[key] = None
+        self.entries[key] = value
 
 
 class CircuitBreaker:

@@ -102,7 +102,7 @@ async function validateArchitectures(client) {
   }
   await page.getByRole('button', {name:'Practicar en la guía de arquitecturas'}).click();
   const practices = page.locator('.guide article');
-  assert.equal(await practices.count(), 8);
+  assert.equal(await practices.count(), 10);
   for (const practice of await practices.all()) {
     await practice.locator('summary').click();
     const nodes = practice.locator('li');
@@ -113,7 +113,7 @@ async function validateArchitectures(client) {
     }
   }
   const helpCounts = new Map([
-    ['fans', 4], ['scores', 7], ['cache', 7], ['results', 5], ['entry', 6], ['restaurant', 5]
+    ['fans', 5], ['scores', 7], ['cache', 7], ['results', 5], ['entry', 6], ['restaurant', 6]
   ]);
   for (const [name, verify] of cases) {
     await page.getByRole('button', {name:'Guía de arquitecturas'}).click();
@@ -168,6 +168,50 @@ async function validateArchitectures(client) {
   }
   assert.equal(helpCounts.size, 0);
   assert.equal((await client.request('GET', '/scenarios')).length, cases.length);
+  await page.getByRole('button', {name:'Guía de arquitecturas'}).click();
+  await page.getByRole('button', {name:'Abrir Tiempo bajo demanda en el editor'}).click();
+  await page.locator('.react-flow__node[data-id="provider"]').click();
+  assert.equal(await page.getByRole('combobox', {name:'Modo de API', exact:true}).inputValue(), 'OPEN_METEO');
+  await page.locator('.react-flow__node[data-id="clients"]').click();
+  await page.getByRole('combobox', {name:'Patrón de generación', exact:true}).selectOption('PERIODIC');
+  await page.getByLabel('Intervalo (s)', {exact:true}).fill('4');
+  await page.getByLabel('Duración (s)', {exact:true}).fill('7');
+  const started = page.waitForResponse(r => r.url().endsWith('/api/simulations') && r.status() === 202);
+  await page.getByRole('button', {name:'Guardar y simular'}).click();
+  const {simulationId} = await (await started).json();
+  const path = '/simulations/' + simulationId;
+  await page.locator('.status-chip[data-state=RUNNING]').waitFor();
+  await page.getByRole('button', {name:'Paquetes', exact:true}).click();
+  assert.ok(await page.getByLabel('Velocidad').isDisabled());
+  await client.request('POST', path + '/commands', {commandId:randomUUID(), type:'SPEED', payload:{speed:4}}, 409);
+  const saved = await client.request('POST', path + '/save', undefined, 202);
+  await page.locator('.status-chip').filter({hasText:'Completada'}).waitFor();
+  const first = await client.request('GET', path + '/packets/1');
+  const second = await client.request('GET', path + '/packets/2');
+  assert.equal(first.started, 0);
+  assert.equal(second.started, 4);
+  assert.deepEqual(first.hops, ['clients','gateway','weather','cache','provider']);
+  const result = first.payload.weather[0];
+  if (result.error) {
+    assert.ok(['timeout','provider'].includes(result.error));
+    console.log('Open-Meteo pendiente ·', result.error);
+  } else {
+    assert.equal(result.httpStatus, 200);
+    assert.equal(second.payload.weather[0].cacheId, 'cache');
+    assert.equal(second.node, 'cache');
+    await page.getByText('Consulta real a Open-Meteo', {exact:true}).waitFor();
+    await page.getByRole('button', {name:'Siguiente', exact:true}).click();
+    await page.getByText(/Respuesta reutilizada por Tiempo reciente/).waitFor();
+    for (let attempt = 0; attempt < 50; attempt++) {
+      if ((await client.request('GET', '/experiments/' + saved.experimentId)).status === 'FINALIZED') break;
+      await delay(100);
+    }
+    const replay = await client.request('GET', '/experiments/' + saved.experimentId + '/replay');
+    assert.equal(replay.observations.length, 1);
+    assert.deepEqual(replay.observations[0].exchange.response, result.exchange.response);
+    console.log('Meteo · GET real, caché del grafo y replay verificados');
+  }
+
 }
 try {
   const a = await client();

@@ -499,7 +499,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Scenario"
+                "$ref": "#/components/schemas/Scenario-Input"
               }
             }
           },
@@ -544,7 +544,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Scenario"
+                  "$ref": "#/components/schemas/Scenario-Output"
                 }
               }
             }
@@ -1231,11 +1231,6 @@
       },
       "CreateSimulation": {
         "properties": {
-          "observeWeather": {
-            "type": "boolean",
-            "title": "Observeweather",
-            "default": false
-          },
           "scenarioId": {
             "type": "string",
             "format": "uuid",
@@ -1672,6 +1667,41 @@
             "minItems": 1,
             "title": "Requestkeys"
           },
+          "pattern": {
+            "type": "string",
+            "enum": [
+              "RANDOM",
+              "PERIODIC"
+            ],
+            "title": "Pattern",
+            "default": "RANDOM"
+          },
+          "intervalSeconds": {
+            "type": "number",
+            "maximum": 600.0,
+            "minimum": 1.0,
+            "title": "Intervalseconds",
+            "default": 60
+          },
+          "apiMode": {
+            "type": "string",
+            "enum": [
+              "SIMULATED",
+              "OPEN_METEO"
+            ],
+            "title": "Apimode",
+            "default": "SIMULATED"
+          },
+          "city": {
+            "type": "string",
+            "enum": [
+              "bilbao",
+              "madrid",
+              "vitoria"
+            ],
+            "title": "City",
+            "default": "bilbao"
+          },
           "requestsPerSecond": {
             "type": "number",
             "maximum": 100.0,
@@ -1819,17 +1849,20 @@
             "type": "integer",
             "title": "Priority"
           },
-          "observation": {
+          "weather": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Observation"
+            "title": "Weather"
           }
         },
         "additionalProperties": false,
@@ -1858,7 +1891,7 @@
           "topology": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/Topology"
+                "$ref": "#/components/schemas/Topology-Input"
               },
               {
                 "type": "null"
@@ -2120,7 +2153,7 @@
         ],
         "title": "Saved"
       },
-      "Scenario": {
+      "Scenario-Input": {
         "properties": {
           "name": {
             "type": "string",
@@ -2129,7 +2162,30 @@
             "title": "Name"
           },
           "topology": {
-            "$ref": "#/components/schemas/Topology"
+            "$ref": "#/components/schemas/Topology-Input"
+          },
+          "config": {
+            "$ref": "#/components/schemas/Configuration"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "topology"
+        ],
+        "title": "Scenario"
+      },
+      "Scenario-Output": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "topology": {
+            "$ref": "#/components/schemas/Topology-Output"
           },
           "config": {
             "$ref": "#/components/schemas/Configuration"
@@ -2152,7 +2208,7 @@
             "title": "Name"
           },
           "topology": {
-            "$ref": "#/components/schemas/Topology"
+            "$ref": "#/components/schemas/Topology-Output"
           },
           "config": {
             "$ref": "#/components/schemas/Configuration"
@@ -2402,7 +2458,36 @@
         ],
         "title": "Telemetry"
       },
-      "Topology": {
+      "Topology-Input": {
+        "properties": {
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/Node"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 2,
+            "title": "Nodes"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/Edge"
+            },
+            "type": "array",
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Edges"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "nodes",
+          "edges"
+        ],
+        "title": "Topology"
+      },
+      "Topology-Output": {
         "properties": {
           "nodes": {
             "items": {

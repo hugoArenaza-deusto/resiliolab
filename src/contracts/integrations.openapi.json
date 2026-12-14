@@ -100,6 +100,40 @@
           }
         }
       }
+    },
+    "/live/{city}": {
+      "get": {
+        "description": "Consulta real al llegar a una API externa. Una salida cada cinco segundos y espera de un minuto tras un fallo.",
+        "parameters": [
+          {
+            "name": "city",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "bilbao",
+                "madrid",
+                "vitoria"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/paths/~1observation/get/responses/200"
+          },
+          "400": {
+            "description": "Ubicación desconocida"
+          },
+          "429": {
+            "description": "Consulta limitada"
+          },
+          "502": {
+            "description": "Error o timeout del proveedor"
+          }
+        }
+      }
     }
   }
 }

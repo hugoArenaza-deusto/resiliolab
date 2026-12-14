@@ -1,5 +1,5 @@
-from queue import Empty, Queue
-from unittest.mock import Mock, patch
+from concurrent.futures import Future
+from unittest.mock import Mock
 import tempfile
 import unittest
 from pathlib import Path
@@ -36,23 +36,50 @@ class PacketInspectionTest(unittest.TestCase):
                 self.assertLessEqual(p["started"], p["updated"])
             self.assertTrue(any(p["node"] == "g" and p["state"] == "rateLimited" for p in rows))
 
-    def test_observed_exchange_is_first_packet_and_uses_graph(self):
-        from worker import run_worker
+    def test_periodic_real_node_only_fetches_on_miss(self):
         from fixture import weather_example
         graph = weather_example().topology.model_dump()
-        graph["nodes"][-1]["kind"] = "external"
-        observation = {"cached": True, "exchange": {"method": "GET", "url": "https://api.open-meteo.com/v1/forecast",
-                                                     "body": None, "response": {"current": {"temperature_2m": 18}}}}
+        graph["nodes"][0].update(pattern="PERIODIC", intervalSeconds=2)
+        graph["nodes"][-1].update(kind="cache")
+        graph["nodes"].append(dict(id="provider", kind="external", city="bilbao",
+                                   apiMode="OPEN_METEO", capacity=1, queueLimit=5, serviceMs=5000))
+        graph["edges"].append(dict(source="database", target="provider"))
+        pending = Future()
+        fetch = Mock(return_value=pending)
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "run"
-            frames = Queue()
-            with patch("worker.time.monotonic", side_effect=[0, 1, 1, 101]):
-                run_worker(graph, 42, 1, Mock(get=Mock(side_effect=Empty)), frames,
-                           packet_path=path, observation=observation)
-            history = list(frames.queue)
-            self.assertTrue(any(t == .01 and p["speed"] == .01 for _, t, p in history))
-            packet = read_packet(path, 1)
-            self.assertEqual(packet["payload"]["observation"], observation)
-            self.assertEqual(packet["hops"], [node["id"] for node in graph["nodes"]])
-            self.assertEqual(packet["state"], "completed")
-            self.assertNotIn("observation", read_packet(path, 2)["payload"])
+            writer = PacketWriter(path)
+            self.addCleanup(writer.close)
+            model = Model(graph, 42, writer, fetch)
+            model.env.run(until=.05)
+            fetch.assert_not_called()
+            model.env.run(until=.2)
+            fetch.assert_called_once_with("bilbao")
+            self.assertEqual(model.metrics()["completed"], 0)
+            pending.set_result({"exchange": {"response": {"current": {"temperature_2m": 18}}}})
+            model.env.run(until=3)
+            writer.flush()
+            first, second = [read_packet(path, i) for i in (1, 2)]
+            self.assertEqual([first["started"], second["started"]], [0, 2])
+            self.assertEqual(first["node"], "provider")
+            self.assertEqual(second["node"], "database")
+            self.assertTrue(second["payload"]["weather"][0]["cached"])
+            self.assertEqual(model.metrics()["completed"], 2)
+            self.assertEqual(fetch.call_count, 1)
+            model.intervene({"defense": "CACHING", "enabled": False, "nodeId": "database"})
+            model.env.run(until=5)
+            self.assertEqual(fetch.call_count, 2)
+
+    def test_failure_does_not_visit_next_dependency(self):
+        from fixture import weather_example
+        graph = weather_example().topology.model_dump()
+        graph["nodes"][0].update(pattern="PERIODIC", intervalSeconds=10)
+        graph["nodes"].append(dict(id="api", kind="external", city="madrid",
+                                   apiMode="OPEN_METEO", capacity=1, queueLimit=5))
+        graph["edges"].insert(0, dict(source="service", target="api"))
+        failed = Future()
+        failed.set_result({"error": "provider", "httpStatus": 503})
+        model = Model(graph, 1, fetch_weather=Mock(return_value=failed))
+        model.env.run(until=1)
+        self.assertEqual(model.metrics()["componentFailed"], 1)
+        self.assertEqual(model.metrics()["nodes"]["database"]["visits"], 0)

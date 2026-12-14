@@ -52,7 +52,6 @@ function App() {
   const [weather, setWeather] = useState<Weather | null>(null),
     [busy, setBusy] = useState(false);
   const [page, setPage] = useState<'library' | 'archive' | 'compare' | 'weather' | 'live' | 'guide' | 'study'>('library');
-  const [observeWeather, setObserveWeather] = useState(false);
   const refresh = async () => setItems(await api<Scenario[]>('/scenarios'));
   useEffect(() => {
     api<{
@@ -85,7 +84,7 @@ function App() {
     report('');
   }
   async function simulate(scenario: Scenario) {
-    const result = await api<{simulationId: string}>('/simulations', 'POST', {scenarioId: scenario.id, observeWeather});
+    const result = await api<{simulationId: string}>('/simulations', 'POST', {scenarioId: scenario.id});
     setRun({id: result.simulationId, scenario});
     setPage('live');
     setDraft(null);
@@ -126,9 +125,8 @@ function App() {
         report('');
       }}>{register ? 'Ya tengo cuenta' : 'Crear una cuenta'}</button></div></section> : page === 'study' ? <Study openGuide={() => setPage('guide')} /> : page === 'guide' ? <ArchitectureGuide open={scenario => {
       library();
-      setObserveWeather(false);
       setDraft(scenario);
-    }}/> : page === 'archive' || page === 'compare' ? <Experiments key={page} compareMode={page === 'compare'} back={library} /> : draft ? <Editor scenario={draft} observeWeather={observeWeather} setObserveWeather={setObserveWeather} simulate={async saved => {
+    }}/> : page === 'archive' || page === 'compare' ? <Experiments key={page} compareMode={page === 'compare'} back={library} /> : draft ? <Editor scenario={draft} simulate={async saved => {
       setDraft(saved);
       setItems(old => [saved, ...old.filter(item => item.id !== saved.id)]);
       await simulate(saved);
@@ -136,8 +134,7 @@ function App() {
       library();
       void action(refresh);
     }} /> : page === 'weather' ? <section className="workspace weather"><h1>Observación meteorológica · Bilbao</h1>
-    <label className="weather-option"><input type="checkbox" checked={observeWeather} onChange={e => setObserveWeather(e.target.checked)} />Enviar la consulta de Open-Meteo por el laboratorio al simular</label>
-<p>Al iniciar la simulación se obtiene la observación de Bilbao. El paquete #1 reproduce esa consulta por tu topología a 0,01×. El inspector muestra el GET y su respuesta. El integrador reutiliza la observación durante cinco minutos.</p>
+<p>Consulta manual con caché de cinco minutos. Para usar datos reales en un escenario, selecciona un nodo API externa y elige Open-Meteo en el editor.</p>
     <button disabled={busy} onClick={() => action(async () => setWeather(await api<Weather>('/integrations/weather/observe', 'POST')))}>Consultar Open-Meteo</button>
     {weather && <p>{weather.weatherData.temperatureC} °C · humedad {weather.weatherData.relativeHumidityPercent} % · {weather.weatherData.precipitationMm} mm · {weather.responseTimeMs} ms HTTP<br />
     {weather.stale ? 'Última observación disponible' : 'Observado'} · {new Date(weather.observedAt).toLocaleString()} · <a href="https://open-meteo.com/">Open-Meteo</a></p>}</section> : page === 'live' && run ? <Live key={run.id} id={run.id} scenario={run.scenario} back={library}

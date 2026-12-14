@@ -1,7 +1,8 @@
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
-import { createObserver } from './weather.mjs';
+import { createObserver, createLiveObserver } from './weather.mjs';
 const observe = createObserver();
+const live = createLiveObserver();
 export async function handle(req, res) {
   let status = 200,
     data;
@@ -9,6 +10,8 @@ export async function handle(req, res) {
     data = {
       status: 'ok'
     };
+  } else if (req.method === 'GET' && req.url.startsWith('/live/')) {
+    ({status, data} = await live(req.url.slice('/live/'.length)));
   } else if (req.method === 'GET' && req.url === '/observation') {
     try {
       data = await observe();

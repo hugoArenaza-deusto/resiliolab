@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createObserver } from './weather.mjs';
+import { createObserver, createLiveObserver } from './weather.mjs';
 function sample() {
   return Response.json({
     current: {
@@ -51,4 +51,18 @@ test('un resultado incompleto activa la espera y no produce métricas', async ()
   await assert.rejects(observe());
   await assert.rejects(observe());
   assert.equal(calls, 1);
+});
+test('las consultas reales validan la ubicación, limitan salidas y renuevan los datos', async () => {
+  let clock = 0;
+  const calls = [];
+  const live = createLiveObserver(async url => {
+    calls.push(url);
+    return sample();
+  }, () => clock);
+  assert.equal((await live('other')).status, 400);
+  assert.equal((await live('madrid')).data.location.lat, 40.42);
+  assert.equal((await live('bilbao')).status, 429);
+  clock += 5001;
+  assert.equal((await live('madrid')).data.cached, false);
+  assert.equal(calls.length, 2);
 });

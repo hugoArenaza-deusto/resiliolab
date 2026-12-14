@@ -37,6 +37,10 @@ class Node(Contract):
     cachePolicy: Literal["LRU", "FIFO"] = "LRU"
     cacheCapacity: int = Field(default=8, ge=1, le=1024)
     requestKeys: list[Identifier] = Field(default_factory=lambda: ["weather"], min_length=1, max_length=128)
+    pattern: Literal["RANDOM", "PERIODIC"] = "RANDOM"
+    intervalSeconds: float = Field(default=60, ge=1, le=600)
+    apiMode: Literal["SIMULATED", "OPEN_METEO"] = "SIMULATED"
+    city: Literal["bilbao", "madrid", "vitoria"] = "bilbao"
     requestsPerSecond: float = Field(default=8, ge=0.1, le=100)
 
 
@@ -53,6 +57,10 @@ class Topology(Contract):
 
     @model_validator(mode="after")
     def validate_graph(self):
+        if any(n.apiMode == "OPEN_METEO" and n.kind != "external" for n in self.nodes):
+            raise ValueError("Open-Meteo requiere un nodo API externa")
+        if any(n.pattern == "PERIODIC" and n.kind != "generator" for n in self.nodes):
+            raise ValueError("Solo un generador admite un intervalo")
         kinds = {n.id: n.kind for n in self.nodes}
         if len(kinds) != len(self.nodes) or len({e.id for e in self.edges}) != len(self.edges):
             raise ValueError("IDs de nodos y conexiones deben ser únicos")
@@ -113,7 +121,6 @@ class Scenario(Contract):
 
 
 class CreateSimulation(Contract):
-    observeWeather: bool = False
     scenarioId: UUID
     seed: int | None = Field(default=None, ge=0, le=2**31-1)
     maxSimulationSeconds: int | None = Field(default=None, ge=1, le=600)

@@ -1,6 +1,6 @@
 """Transactional storage for experiment snapshots, observations and replay frames."""
 import json
-from uuid import uuid4
+from uuid import uuid4, uuid5, UUID
 
 from fastapi import HTTPException
 from sqlalchemy import text
@@ -43,6 +43,15 @@ def flush(experiment, frames, terminal=None):
             if frame["type"] == "metric_update":
                 samples.append(dict(params, data=json.dumps(payload["metrics"])))
             else:
+                if payload.get("command") == "OPEN_METEO" and "observation" in payload:
+                    observation = payload["observation"]
+                    db.execute(text("""
+                        INSERT INTO lab.external_observation
+                        (id,experiment_id,provider,observed_at,http_status,latency_ms,data)
+                        VALUES (:oid,:id,:provider,:observedAt,:httpStatus,:responseTimeMs,CAST(:data AS jsonb))
+                        ON CONFLICT DO NOTHING
+                    """), dict(observation, oid=str(uuid5(UUID(str(experiment)), str(frame["sequence"]))),
+                               id=experiment, data=json.dumps(observation)))
                 events.append(dict(params, kind=frame["type"], data=json.dumps(payload)))
         if events:
             db.execute(text("""

@@ -33,7 +33,7 @@ class Snapshot(Simulation):
 class PacketPayload(Contract):
     key: str
     priority: int
-    observation: dict | None = None
+    weather: list[dict] | None = None
 
 
 class Packet(Contract):

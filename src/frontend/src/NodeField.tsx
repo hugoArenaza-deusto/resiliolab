@@ -7,10 +7,31 @@ export const nodePurpose: Record<Kind, string> = {
   service: 'Procesa una petición y consulta sus dependencias en orden. Úsalo para representar operaciones como tramitar un pedido.',
   database: 'Simula una lectura o escritura. Sus plazas y tiempos permiten probar qué ocurre cuando muchos servicios consultan los mismos datos.',
   cache: 'Recuerda las claves consultadas. Un acierto evita consultar al siguiente nodo. Es útil cuando se repiten las mismas peticiones.',
-  external: 'Simula la espera de un proveedor, por ejemplo una pasarela de pago. Permite estudiar qué ocurre si tarda en responder o falla.'
+  external: 'Representa un proveedor. Simula una pasarela de pago o elige Open-Meteo para hacer una consulta real cuando llegue una petición.'
 };
 
 const fields = {
+  pattern: {
+    title: 'Patrón de generación',
+    meaning: 'Aleatorio reparte las llegadas con una media. Periódico emite al inicio y después a intervalos fijos.',
+    example: 'Usa aleatorio para visitas de usuarios y periódico para una estación. Los picos afectan a los generadores aleatorios.'
+  },
+  intervalSeconds: {
+    title: 'Intervalo (s)',
+    meaning: 'Tiempo simulado entre dos peticiones consecutivas.',
+    example: 'Con 10 segundos se genera una consulta en 0, 10, 20… Elige una duración que deje tiempo para recibir la última respuesta.',
+    range: 'De 1 a 600 segundos'
+  },
+  apiMode: {
+    title: 'Modo de API',
+    meaning: 'Simulado usa el tiempo de servicio. Open-Meteo consulta el tiempo real cuando una petición llega al nodo y consigue plaza.',
+    example: 'Coloca una caché delante para reutilizar la respuesta por clave. Un acierto evita el GET real.'
+  },
+  city: {
+    title: 'Ubicación',
+    meaning: 'El nodo solicita la temperatura, humedad y precipitación de esta ciudad.',
+    example: 'Elige Bilbao para una estación en Bilbao. Las claves del generador identifican consultas de caché y no cambian la ciudad.'
+  },
   label: {
     title: 'Etiqueta',
     meaning: 'Es el nombre que verás en el grafo y al seguir los paquetes. Cambiarlo solo afecta a cómo identificas el nodo.',
