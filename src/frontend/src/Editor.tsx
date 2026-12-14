@@ -30,6 +30,7 @@ export function Editor({
     useEditor.getState().load(scenario.topology);
   }, [scenario]);
   const node = store.nodes.find(n => n.id === selected);
+  const nodeId = node?.id;
   const [menu, setMenu] = useState<{x: number; y: number} | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const [connecting, setConnecting] = useState(false);
@@ -58,7 +59,7 @@ export function Editor({
 
   useEffect(() => {
     if (!menu && !connecting) return;
-    if (!node) {
+    if (!nodeId) {
       cancelConnection();
       return;
     }
@@ -78,7 +79,7 @@ export function Editor({
       window.removeEventListener('wheel', dismiss, true);
       window.removeEventListener('resize', dismiss);
     };
-  }, [menu, connecting, node]);
+  }, [menu, connecting, nodeId]);
 
   function removeNode() {
     store.changeNodes([{id: selected, type: 'remove'}]);

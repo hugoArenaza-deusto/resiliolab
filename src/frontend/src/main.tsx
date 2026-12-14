@@ -1,15 +1,16 @@
-import { useEffect, useLayoutEffect, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api } from './api';
 import { Study } from './Study';
 import { ArchitectureGuide } from './ArchitectureGuide';
 import { Icon, LoginNetwork } from './Icons';
-import { Editor } from './Editor';
-import { Experiments } from './Experiments';
-import { Live } from './Live';
 import type { Scenario } from './editorStore';
 import { darkPreference, savedTheme, ThemeContext, themeKey, type Theme } from './theme';
 import './style.css';
+// Heavy views (React Flow, editor store) load on demand.
+const Editor = lazy(() => import('./Editor').then(m => ({ default: m.Editor })));
+const Experiments = lazy(() => import('./Experiments').then(m => ({ default: m.Experiments })));
+const Live = lazy(() => import('./Live').then(m => ({ default: m.Live })));
 type User = {
   id: string;
   email: string;
@@ -104,7 +105,7 @@ function App() {
       aria-current={(draft ? key === 'editor' : page === key) ? 'page' : undefined}
       onClick={() => { if (key === 'editor') void newScenario(); else { library(); setPage(key); } }}>
       <Icon name={key}/>{label}</button>)}</nav>}
-    <div className="view">
+    <div className="view"><Suspense fallback={<p>Cargando…</p>}>
     {loading ? <p>Cargando sesión…</p> : !user ? <section className="login-layout"><LoginNetwork/><div className="login"><h1>{register ? 'Crear cuenta' : 'Iniciar sesión'}</h1>
     <form onSubmit={authenticate}><label>Correo electrónico<input name="email" type="email" required autoComplete="username" /></label>
     <label>Contraseña<input name="password" type="password" required minLength={8} maxLength={128} autoComplete={register ? 'new-password' : 'current-password'} /></label>
@@ -138,7 +139,7 @@ function App() {
           })}>Eliminar</button>
     <button disabled={busy} onClick={() => action(() => simulate(s))}>Simular</button></div></article>)}
 </section>}
-
+</Suspense>
     <p role="alert">{notice}</p></div></div></ThemeContext.Provider>;
 }
 createRoot(document.getElementById('root')!).render(<App />);

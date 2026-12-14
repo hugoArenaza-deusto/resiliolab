@@ -1,4 +1,4 @@
-import type { Metrics } from './Live';
+import type { Metrics } from './liveModel';
 import type { Scenario } from './editorStore';
 
 type Sample = {simulationTime: number; metrics: Metrics};
