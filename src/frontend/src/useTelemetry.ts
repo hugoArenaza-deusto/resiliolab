@@ -4,10 +4,12 @@ import type { Frame, Snapshot } from './liveModel';
 
 export function useTelemetry(id: string) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
-  const [series, setSeries] = useState<{
-    time: number;
-    value: number;
-  }[]>([]);
+  const [series, setSeries] = useState<
+    {
+      time: number;
+      value: number;
+    }[]
+  >([]);
   const [expired, setExpired] = useState(false);
   const [notice, setNotice] = useState('');
   useEffect(() => {
@@ -21,7 +23,9 @@ export function useTelemetry(id: string) {
         if (!closed && error.message === 'Simulación desconocida') {
           terminal = true;
           setExpired(true);
-          throw new Error('Esta ejecución ya no está en memoria. Si la guardaste, búscala en Mis experimentos.');
+          throw new Error(
+            'Esta ejecución ya no está en memoria. Si la guardaste, búscala en Mis experimentos.'
+          );
         }
         throw error;
       });
@@ -34,19 +38,24 @@ export function useTelemetry(id: string) {
     function connect() {
       if (closed || terminal) return;
       socket = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
-      socket.onopen = () => socket?.send(JSON.stringify({
-        type: 'subscribe',
-        simulationId: id
-      }));
+      socket.onopen = () =>
+        socket?.send(
+          JSON.stringify({
+            type: 'subscribe',
+            simulationId: id
+          })
+        );
       socket.onmessage = async event => {
-        const f = (JSON.parse(event.data) as Frame);
+        const f = JSON.parse(event.data) as Frame;
         if (f.type === 'error') {
           setNotice('Acceso a la suscripción denegado');
           return;
         }
         if (f.simulationId !== id || closed) return;
         if (f.type === 'subscribed') {
-          await refresh().then(() => setNotice('')).catch(e => setNotice(e.message));
+          await refresh()
+            .then(() => setNotice(''))
+            .catch(e => setNotice(e.message));
           return;
         }
         if (f.sequence <= sequence) return;
@@ -61,7 +70,7 @@ export function useTelemetry(id: string) {
         setSnapshot(old => ({
           ...f,
           status: f.payload.status,
-          events: f.type === 'metric_update' ? old?.events ?? [] : [...(old?.events ?? []), f].slice(-32)
+          events: f.type === 'metric_update' ? (old?.events ?? []) : [...(old?.events ?? []), f].slice(-32)
         }));
         if (f.payload.metrics && f.type === 'metric_update') {
           const point = {
@@ -80,9 +89,11 @@ export function useTelemetry(id: string) {
         if (!closed && event.code === 1008) setNotice('Sesión o suscripción caducada');
       };
     }
-    refresh().then(connect).catch(e => {
-      if (!closed) setNotice(e.message);
-    });
+    refresh()
+      .then(connect)
+      .catch(e => {
+        if (!closed) setNotice(e.message);
+      });
     const heartbeat = setInterval(() => {
       if (!closed) void refresh().catch(e => setNotice(e.message));
     }, 25000);

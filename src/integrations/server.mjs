@@ -11,7 +11,7 @@ export async function handle(req, res) {
       status: 'ok'
     };
   } else if (req.method === 'GET' && req.url.startsWith('/live/')) {
-    ({status, data} = await live(req.url.slice('/live/'.length)));
+    ({ status, data } = await live(req.url.slice('/live/'.length)));
   } else if (req.method === 'GET' && req.url === '/observation') {
     try {
       data = await observe();

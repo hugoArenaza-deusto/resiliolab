@@ -2,10 +2,15 @@ import { useEffect, useState } from 'react';
 import { api } from './api';
 import type { Packet } from './liveModel';
 
-export function usePacket(id: string, packetCount: number, status: string | undefined, pausedSequence: number | undefined) {
+export function usePacket(
+  id: string,
+  packetCount: number,
+  status: string | undefined,
+  pausedSequence: number | undefined
+) {
   const [number, selectPacket] = useState(1);
   const [record, setRecord] = useState<Packet | null>(null);
-  const [step, setStep] = useState<{packet: number; index: number} | null>(null);
+  const [step, setStep] = useState<{ packet: number; index: number } | null>(null);
   const [packetError, setPacketError] = useState('');
   const available = number <= packetCount;
   useEffect(() => {
@@ -27,7 +32,10 @@ export function usePacket(id: string, packetCount: number, status: string | unde
     }
     setPacketError('');
     if (available) void read();
-    return () => { closed = true; clearTimeout(timer); };
+    return () => {
+      closed = true;
+      clearTimeout(timer);
+    };
   }, [available, id, number, status, pausedSequence]);
   const packet = record?.id === number && available ? record : null;
   return { number, selectPacket, packet, step, setStep, packetError };

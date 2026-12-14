@@ -12,17 +12,23 @@ const gateway = Fastify({
 const allowAuth = authLimiter();
 gateway.addHook('onRequest', async (req, reply) => {
   const path = req.url.split('?')[0];
-  if (path.startsWith('/api/') && !validWrite(req.method, req.headers.origin, req.headers['x-resiliolab'], origin)) return reply.code(403).send({
-    detail: 'Origen o cabecera CSRF incorrectos'
-  });
-  if (['/api/auth/login', '/api/auth/register'].includes(path) && !allowAuth(req.ip)) return reply.code(429).send({
-    detail: 'Demasiados intentos'
-  });
+  if (
+    path.startsWith('/api/') &&
+    !validWrite(req.method, req.headers.origin, req.headers['x-resiliolab'], origin)
+  )
+    return reply.code(403).send({
+      detail: 'Origen o cabecera CSRF incorrectos'
+    });
+  if (['/api/auth/login', '/api/auth/register'].includes(path) && !allowAuth(req.ip))
+    return reply.code(429).send({
+      detail: 'Demasiados intentos'
+    });
   if (requiresSession(path)) {
     const cookie = sessionCookie(req.headers.cookie);
-    if (!cookie) return reply.code(401).send({
-      detail: 'Sesión requerida'
-    });
+    if (!cookie)
+      return reply.code(401).send({
+        detail: 'Sesión requerida'
+      });
     const auth = await fetch(backend + '/internal/session', {
       headers: {
         cookie
@@ -30,9 +36,10 @@ gateway.addHook('onRequest', async (req, reply) => {
       signal: AbortSignal.timeout(3000)
     });
     await auth.body?.cancel();
-    if (!auth.ok) return reply.code(auth.status === 401 ? 401 : 503).send({
-      detail: 'Sesión no disponible'
-    });
+    if (!auth.ok)
+      return reply.code(auth.status === 401 ? 401 : 503).send({
+        detail: 'Sesión no disponible'
+      });
   }
 });
 await mountHub(gateway, backend, origin);

@@ -13,15 +13,18 @@ function sample() {
 test('deduplica, normaliza y conserva procedencia y hora si cae el proveedor', async () => {
   let clock = 0,
     calls = 0;
-  const observe = createObserver(async (url, opts) => {
-    calls++;
-    assert.equal(new URL(url).origin, 'https://api.open-meteo.com');
-    assert.equal(opts.redirect, 'error');
-    assert.ok(opts.signal);
-    clock += 24;
-    if (calls > 1) throw new Error('timeout');
-    return sample();
-  }, () => clock);
+  const observe = createObserver(
+    async (url, opts) => {
+      calls++;
+      assert.equal(new URL(url).origin, 'https://api.open-meteo.com');
+      assert.equal(opts.redirect, 'error');
+      assert.ok(opts.signal);
+      clock += 24;
+      if (calls > 1) throw new Error('timeout');
+      return sample();
+    },
+    () => clock
+  );
   const [a, b] = await Promise.all([observe(), observe()]);
   assert.deepEqual(a, b);
   assert.equal(a.exchange.method, 'GET');
@@ -42,12 +45,15 @@ test('deduplica, normaliza y conserva procedencia y hora si cae el proveedor', a
 });
 test('un resultado incompleto activa la espera y no produce métricas', async () => {
   let calls = 0;
-  const observe = createObserver(async () => {
-    calls++;
-    return Response.json({
-      current: {}
-    });
-  }, () => 100);
+  const observe = createObserver(
+    async () => {
+      calls++;
+      return Response.json({
+        current: {}
+      });
+    },
+    () => 100
+  );
   await assert.rejects(observe());
   await assert.rejects(observe());
   assert.equal(calls, 1);
@@ -55,10 +61,13 @@ test('un resultado incompleto activa la espera y no produce métricas', async ()
 test('las consultas reales validan la ubicación, limitan salidas y renuevan los datos', async () => {
   let clock = 0;
   const calls = [];
-  const live = createLiveObserver(async url => {
-    calls.push(url);
-    return sample();
-  }, () => clock);
+  const live = createLiveObserver(
+    async url => {
+      calls.push(url);
+      return sample();
+    },
+    () => clock
+  );
   assert.equal((await live('other')).status, 400);
   assert.equal((await live('madrid')).data.location.lat, 40.42);
   assert.equal((await live('bilbao')).status, 429);
