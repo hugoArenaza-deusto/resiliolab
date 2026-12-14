@@ -6,7 +6,6 @@ const paths = {
   live: 'M4 3v18l16-9z',
   archive: 'M3 4h18v5H3z M5 9v12h14V9 M9 13h6',
   compare: 'M3 3v18h18 M7 17v-5 M12 17V6 M17 17v-8',
-  weather: 'M7 18a5 5 0 0 1-1-10 6 6 0 0 1 11-1 5.5 5.5 0 0 1 0 11z',
   generator: 'M2 13h4l3-8 5 15 3-9h5',
   gateway: 'M3 12h8 M11 12l8-7 M11 12l8 7 M15 5h4v4 M15 19h4v-4',
   service: 'M4 4h16v6H4z M4 14h16v6H4z M7 7h1 M7 17h1',

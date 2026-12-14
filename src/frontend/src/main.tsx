@@ -14,16 +14,6 @@ type User = {
   id: string;
   email: string;
 };
-type Weather = {
-  weatherData: {
-    temperatureC: number;
-    relativeHumidityPercent: number;
-    precipitationMm: number;
-  };
-  observedAt: string;
-  responseTimeMs: number;
-  stale: boolean;
-};
 function App() {
   const [preference, setPreference] = useState(savedTheme);
   const [systemDark, setSystemDark] = useState(darkPreference.matches);
@@ -49,9 +39,8 @@ function App() {
     [items, setItems] = useState<Scenario[]>([]);
   const [draft, setDraft] = useState<Scenario | null>(null),
     [run, setRun] = useState<{id: string; scenario: Scenario} | null>(null);
-  const [weather, setWeather] = useState<Weather | null>(null),
-    [busy, setBusy] = useState(false);
-  const [page, setPage] = useState<'library' | 'archive' | 'compare' | 'weather' | 'live' | 'guide' | 'study'>('library');
+  const [busy, setBusy] = useState(false);
+  const [page, setPage] = useState<'library' | 'archive' | 'compare' | 'live' | 'guide' | 'study'>('library');
   const refresh = async () => setItems(await api<Scenario[]>('/scenarios'));
   useEffect(() => {
     api<{
@@ -106,12 +95,11 @@ function App() {
         setRun(null);
         setUser(null);
         setItems([]);
-        setWeather(null);
       })}>Cerrar sesión</button>}</header>
     <div className={user ? 'app-layout' : undefined}>
     {user && <nav className="sidebar" aria-label="Laboratorio">{([
       ['library', 'Mis escenarios'], ['editor', 'Nuevo escenario'], ['archive', 'Mis experimentos'],
-      ['live', 'Simulación en directo'], ['compare', 'Comparar laboratorios'], ['weather', 'Meteorología'], ['study', 'Estudio'], ['guide','Guía de arquitecturas']
+      ['live', 'Simulación en directo'], ['compare', 'Comparar laboratorios'], ['study', 'Estudio'], ['guide','Guía de arquitecturas']
     ] as const).map(([key, label]) => <button key={key} disabled={busy || (key === 'live' && !run)}
       aria-current={(draft ? key === 'editor' : page === key) ? 'page' : undefined}
       onClick={() => { if (key === 'editor') void newScenario(); else { library(); setPage(key); } }}>
@@ -133,11 +121,7 @@ function App() {
     }} back={library} done={() => {
       library();
       void action(refresh);
-    }} /> : page === 'weather' ? <section className="workspace weather"><h1>Observación meteorológica · Bilbao</h1>
-<p>Consulta manual con caché de cinco minutos. Para usar datos reales en un escenario, selecciona un nodo API externa y elige Open-Meteo en el editor.</p>
-    <button disabled={busy} onClick={() => action(async () => setWeather(await api<Weather>('/integrations/weather/observe', 'POST')))}>Consultar Open-Meteo</button>
-    {weather && <p>{weather.weatherData.temperatureC} °C · humedad {weather.weatherData.relativeHumidityPercent} % · {weather.weatherData.precipitationMm} mm · {weather.responseTimeMs} ms HTTP<br />
-    {weather.stale ? 'Última observación disponible' : 'Observado'} · {new Date(weather.observedAt).toLocaleString()} · <a href="https://open-meteo.com/">Open-Meteo</a></p>}</section> : page === 'live' && run ? <Live key={run.id} id={run.id} scenario={run.scenario} back={library} repeat={() => action(() => simulate(run.scenario))}
+    }} /> : page === 'live' && run ? <Live key={run.id} id={run.id} scenario={run.scenario} back={library} repeat={() => action(() => simulate(run.scenario))}
       edit={items.some(s => s.id === run.scenario.id) ? () => action(async () => setDraft(await api<Scenario>('/scenarios/' + run.scenario.id))) : undefined} /> : <section className="workspace library"><div className="heading"><h1>Mis escenarios</h1></div>
     {items.length === 0 && <p>Tu biblioteca está vacía. Crea un escenario para probar la topología meteorológica.</p>}
     {items.map(s => <article key={s.id}><div><h2>{s.name}</h2><small>{s.topology.nodes.length} componentes · {s.topology.edges.length} conexiones</small></div><div className="actions">

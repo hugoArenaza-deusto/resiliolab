@@ -20,8 +20,7 @@ Los contratos están en contracts y la especificación en docs/design. PLANS.md 
 
 1. Crea una cuenta desde la pantalla inicial. La sesión dura hasta ocho horas y caduca tras treinta minutos de inactividad.
 2. Abre **Nuevo escenario**. La plantilla conecta Clientes, Gateway, Weather y Base de datos. Edita las propiedades, añade nodos y conecta sus extremos. Guarda y duplica desde la biblioteca.
-3. Pulsa **Simular**. La vista Live recibe muestras desde Python. Observa la cola y los rechazos, inyecta el pico de demanda ×4 y activa el límite de 8 solicitudes por segundo. **Un evento** avanza un evento SimPy mientras la ejecución está pausada. La gráfica usa tiempo simulado.
-4. En **Meteorología**, **Consultar Open-Meteo** solicita la última observación de Bilbao. La respuesta incluye procedencia, hora de recepción y latencia HTTP. El integrador limita las consultas con caché y espera tras fallos. Fuente de datos: [Open-Meteo](https://open-meteo.com/en/docs).
+3. Pulsa **Simular**. La vista Live recibe muestras desde Python. Observa la cola y los rechazos, inyecta el pico de demanda ×4 y activa el límite de 8 solicitudes por segundo. **Un evento** avanza un evento SimPy mientras la ejecución está pausada. La gráfica usa tiempo simulado. Para datos meteorológicos reales, elige Open-Meteo en un nodo API externa del editor.
 
 ## Guardar y reproducir
 

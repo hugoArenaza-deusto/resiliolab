@@ -46,9 +46,9 @@ Marca una casilla después de observar el resultado. Si falla, apunta el escenar
 - [ ] En Streaming comparar ROUND_ROBIN y LEAST_CONNECTIONS en el gateway. Mantener iguales las réplicas y el pico. Registrar p95, rechazos y completadas.
 - [ ] Dejar terminar una ejecución por duración y finalizar otra manualmente. Verificar los estados Completada y Finalizada y que cesan las muestras.
 
-## Meteorología, historial y operación
+## Open-Meteo, historial y operación
 
-- [ ] En Meteorología consultar Open-Meteo. Comprobar fecha, temperatura y latencia. Si el proveedor falla, anotar el error o la fecha de la última observación disponible.
+- [ ] Simular un escenario con un nodo API externa en modo Open-Meteo. Comprobar en el inspector el GET, su estado HTTP y su latencia. Si el proveedor falla, anotar el error o la fecha de la última observación disponible.
 - [ ] En Tiempo bajo demanda seleccionar el nodo Open-Meteo y revisar la ubicación. Simular a 1×. Comparar en Paquetes el GET real y un acierto posterior con el mismo JSON. Desactivar la caché y comprobar los rechazos por límite si se consulta en menos de 5 s.
 - [ ] En Estación meteorológica comprobar los paquetes en 0, 10, 20 y 30 s. Pausar y reanudar. Guardar la ejecución y comprobar las observaciones en el replay.
 - [ ] En una copia, cambiar la API a Simulado. Verificar que se puede modificar el tiempo de servicio y cambiar la velocidad.
