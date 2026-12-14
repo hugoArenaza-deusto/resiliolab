@@ -204,3 +204,4 @@ Verificación local de UI-07 a UI-11: 26 pruebas de motor, contratos, autorizaci
 - [x] UI-15 · Conectar por clic derecho y selección de destino, editar propiedades y quitar nodos. Chromium verificó resaltado, cancelación, conexión y eliminación.
 - [x] UI-16 · Agrupar ocho prácticas por tema y explicar la función y configuración de cada nodo. Chromium recorrió las ocho fichas y ejecutó las cinco aplicaciones. Evidencia de UI-15 y UI-16 en test-results/acceptance-20261214T122402-KvSDrE.log.
 - [x] UI-17 · Consultar el propósito de los seis tipos de nodo y la ayuda de las doce propiedades en el inspector. Chromium abrió y cerró las ayudas conservando los valores. Evidencia en test-results/acceptance-20261214T123000-9YGIPF.log.
+- [x] UI-18 · Consultar los seis tipos de nodo en Estudio, desplegar ejemplos y pasar a las prácticas. Chromium verificó el recorrido en test-results/acceptance-20261214T171355-6AToqI.log.

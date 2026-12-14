@@ -1,4 +1,5 @@
 const paths = {
+  study: "M2 9l10-5 10 5-10 5z M6 11v6q6 5 12 0v-6 M22 9v8",
   guide: 'M2 4c4-1 7 0 10 2 3-2 6-3 10-2v14c-4-1-7 0-10 2-3-2-6-3-10-2z M12 6v14',
   library: 'M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v6H3z M14 15h7v6h-7z',
   editor: 'M3 9h6v6H3z M15 3h6v6h-6z M15 16h6v6h-6z M9 12h3V6h3 M12 12v7h3',

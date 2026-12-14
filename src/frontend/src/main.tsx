@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api } from './api';
+import { Study } from './Study';
 import { ArchitectureGuide } from './ArchitectureGuide';
 import { Icon, LoginNetwork } from './Icons';
 import { Editor } from './Editor';
@@ -50,7 +51,7 @@ function App() {
     [run, setRun] = useState<{id: string; scenario: Scenario} | null>(null);
   const [weather, setWeather] = useState<Weather | null>(null),
     [busy, setBusy] = useState(false);
-  const [page, setPage] = useState<'library' | 'archive' | 'compare' | 'weather' | 'live' | 'guide'>('library');
+  const [page, setPage] = useState<'library' | 'archive' | 'compare' | 'weather' | 'live' | 'guide' | 'study'>('library');
   const [observeWeather, setObserveWeather] = useState(false);
   const refresh = async () => setItems(await api<Scenario[]>('/scenarios'));
   useEffect(() => {
@@ -111,7 +112,7 @@ function App() {
     <div className={user ? 'app-layout' : undefined}>
     {user && <nav className="sidebar" aria-label="Laboratorio">{([
       ['library', 'Mis escenarios'], ['editor', 'Nuevo escenario'], ['archive', 'Mis experimentos'],
-      ['live', 'Simulación en directo'], ['compare', 'Comparar laboratorios'], ['weather', 'Meteorología'], ['guide','Guía de arquitecturas']
+      ['live', 'Simulación en directo'], ['compare', 'Comparar laboratorios'], ['weather', 'Meteorología'], ['study', 'Estudio'], ['guide','Guía de arquitecturas']
     ] as const).map(([key, label]) => <button key={key} disabled={busy || (key === 'live' && !run)}
       aria-current={(draft ? key === 'editor' : page === key) ? 'page' : undefined}
       onClick={() => { if (key === 'editor') void newScenario(); else { library(); setPage(key); } }}>
@@ -123,7 +124,7 @@ function App() {
     <button className="primary" disabled={busy}>{register ? 'Registrarme' : 'Entrar'}</button></form><button onClick={() => {
         setRegister(!register);
         report('');
-      }}>{register ? 'Ya tengo cuenta' : 'Crear una cuenta'}</button></div></section> : page === 'guide' ? <ArchitectureGuide open={scenario => {
+      }}>{register ? 'Ya tengo cuenta' : 'Crear una cuenta'}</button></div></section> : page === 'study' ? <Study openGuide={() => setPage('guide')} /> : page === 'guide' ? <ArchitectureGuide open={scenario => {
       library();
       setObserveWeather(false);
       setDraft(scenario);

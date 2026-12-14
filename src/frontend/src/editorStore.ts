@@ -54,7 +54,7 @@ export type FlowNode = Node<Omit<GraphNode, 'id' | 'position'>>;
 type FlowEdge = Edge<{
   kind: LinkKind;
 }>;
-function edgeKind(source: Kind, target: Kind): LinkKind | undefined {
+export function edgeKind(source: Kind, target: Kind): LinkKind | undefined {
   if (source === 'generator' && ['gateway', 'service'].includes(target) || source === 'gateway' && target === 'service') return 'route';
   if (source === 'service' && target === 'cache') return 'lookup';
   if (source === 'service' && ['database', 'external', 'service'].includes(target) || source === 'cache' && ['database', 'external'].includes(target)) return 'dependency';

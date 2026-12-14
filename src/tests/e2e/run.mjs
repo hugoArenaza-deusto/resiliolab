@@ -92,7 +92,15 @@ async function validateArchitectures(client) {
     }],
     ['Soporte · Incidencias prioritarias', m => assert.ok(m.nodes.desk.visits > 0 && m.queueRejected > 0)]
   ];
-  await page.getByRole('button', {name:'Guía de arquitecturas'}).click();
+  await page.getByRole('button', {name:'Estudio', exact:true}).click();
+  const cards = page.locator('.study article');
+  assert.deepEqual(await cards.locator('h2').allTextContents(),
+    ['Generador', 'Gateway', 'Microservicio', 'Base de datos', 'Caché', 'API externa']);
+  for (const card of await cards.all()) {
+    await card.locator('summary').click();
+    assert.ok(await card.locator('details p').isVisible());
+  }
+  await page.getByRole('button', {name:'Practicar en la guía de arquitecturas'}).click();
   const practices = page.locator('.guide article');
   assert.equal(await practices.count(), 8);
   for (const practice of await practices.all()) {

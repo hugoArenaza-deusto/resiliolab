@@ -13,6 +13,7 @@ Marca una casilla después de observar el resultado. Si falla, apunta el escenar
 - [ ] En Fútbol, seleccionar Marcadores y abrir «¿Para qué sirve este nodo?». Cambiar Plazas a 5, consultar las ayudas de Plazas y Réplicas con «?» y confirmar que sigue indicando 5. Seleccionar Resultados recientes y comprobar que la ayuda de política de caché distingue LRU de FIFO.
 - [ ] En un escenario nuevo añadir una API externa. Hacer clic derecho en Weather y elegir Conectar. Solo la API nueva debe tener el contorno discontinuo. Cancelar con Escape y repetir pulsando en el destino. Confirmar que aparece el enlace y ya no se ofrece duplicarlo.
 - [ ] Abrir el menú del destino, editar su etiqueta y elegir Quitar nodo. Deben desaparecer el componente y su enlace. Probar también Conectar desde aquí en el inspector.
+- [ ] Entrar en Estudio, localizar los seis nodos y desplegar sus ejemplos. Comprobar que «Practicar en la guía de arquitecturas» abre las prácticas.
 - [ ] En la guía desplegar las prácticas de Comercio y Streaming. Identificar dónde compiten las dos aplicaciones y qué decide el gateway. Comparar las plazas, réplicas y tiempos indicados con las propiedades del editor.
 - [ ] Probar una conexión duplicada, incompatible y un ciclo entre servicios. El editor debe explicar el rechazo. Quitar un nodo y verificar que desaparecen sus conexiones.
 - [ ] Probar la validación con cero plazas o con el final del pico anterior a su inicio. Corregir y guardar.

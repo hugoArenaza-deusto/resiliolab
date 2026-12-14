@@ -31,3 +31,5 @@ La guía de arquitecturas ofrece tres escenarios de aprendizaje. El inspector pe
 2026-12-14T12:26:27+01:00 · UI-15 y UI-16 en localhost. Menú de nodo y guía didáctica validados en Chromium. Revisión visual de Hugo pendiente en UI-02.
 
 2026-12-14T12:32:22+01:00 · UI-17 verificada en localhost. Ayuda contextual en las propiedades del editor. UI-02 continúa pendiente de revisión de Hugo.
+
+2026-12-14T17:16:27+01:00 · UI-18 verificada. Estudio reúne las seis fichas de nodos y enlaza con la guía. Revisión visual de Hugo pendiente en UI-02.

@@ -259,3 +259,14 @@ main:has(.live) .sidebar { margin-top: 1rem; font-size: .9rem }
 .node-purpose p, .field-help p { margin: .45rem 0; font-size: .85rem; overflow-wrap: anywhere }
 .field-help p:first-child { margin-top: 0 }
 .field-help small { display: block; color: var(--muted) }
+
+.study > p { max-width: 70ch; color: var(--muted) }
+.study-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,21rem),1fr)); gap: 1rem; margin: 1.4rem 0 }
+.study-grid article { display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-start; margin: 0 }
+.study-grid h2 { display: flex; gap: .6rem; align-items: center }
+.study-grid svg { color: var(--signal) }
+.study-grid p { margin: 0 }
+.study-links { color: var(--muted); font-size: .88rem; margin-top: auto }
+.study-grid details { border-top: 1px solid var(--panel-border); padding-top: .75rem }
+.study-grid summary { color: var(--accent); font-weight: 600; cursor: pointer }
+.study-grid details p { margin-top: .65rem; font-size: .92rem }
