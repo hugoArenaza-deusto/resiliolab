@@ -1,0 +1,142 @@
+html {
+  color-scheme: light;
+  --page: #f7f7f4; --surface: #fff; --canvas: #f0f2f6; --text: #1d2c40; --muted: #516176;
+  --border: #c5ceda; --input-border: #9aa8bb; --panel-border: #dae0e5;
+  --accent: #3556c7; --primary: #3d60d8; --on-primary: #fff;
+  --focus: #354fb3; --alert: #a33832; --node: #edf0fe; --signal: #32776f;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #152133; --surface: #1d2c40; --canvas: #17253a; --text: #f1f4fa; --muted: #b3c1d3;
+  --border: #425673; --input-border: #617797; --panel-border: #354962;
+  --accent: #abc0ff; --primary: #435fc8; --on-primary: #fff;
+  --focus: #a9bcff; --alert: #ffafa4; --node: #233852; --signal: #85c7bc;
+}
+* { box-sizing: border-box }
+body { margin: 0; background: var(--page); color: var(--text); font: 1rem/1.5 Inter, system-ui, sans-serif }
+main { max-width: 74rem; margin: auto; padding: 1.25rem clamp(1rem,4vw,3rem) }
+header,.heading,article,.actions,fieldset { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem }
+header { padding: .9rem 0 1.25rem; border-bottom: 1px solid var(--border) }
+header strong { font-size: 1.45rem } header strong span,a { color: var(--accent) }
+header small { margin-left: auto } small,dt { color: var(--muted) }
+h1 { font-size: clamp(1.65rem,4vw,2.5rem); line-height: 1.2 }
+h2 { font-size: 1.15rem } section { padding-top: 1.5rem }
+button,input,select { font: inherit; border: 1px solid var(--input-border); border-radius: .4rem; padding: .48rem .75rem; background: var(--surface); color: inherit }
+button { cursor: pointer } button:disabled { opacity: .55; cursor: default } button:hover:enabled { border-color: var(--accent) }
+.primary,button[aria-pressed=true] { background: var(--primary); color: var(--on-primary); border-color: var(--primary) }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px }
+label,.field { display: grid; gap: .24rem; font-size: .88rem }
+.login { max-width: 25rem; margin: 3rem auto } form { display: grid; gap: 1rem; margin-bottom: 1rem }
+.heading,article { justify-content: space-between } article,aside,figure,fieldset { margin: 1rem 0; background: var(--surface); border: 1px solid var(--panel-border); border-radius: .5rem; padding: 1rem }
+article h2 { margin: 0 } .actions { align-items: end; margin: .7rem 0 }
+.canvas { height: min(52vh,30rem); min-height: 20rem; background: var(--surface); border: 1px solid var(--panel-border); margin: 1.2rem 0 }
+dl { display: grid; grid-template-columns: repeat(auto-fit,minmax(8rem,1fr)); gap: .7rem }
+dl div { background: var(--surface); padding: .75rem; border-radius: .4rem } dd { margin: 0; font-size: 1.4rem; font-variant-numeric: tabular-nums }
+figure svg { display: block; max-height: 9rem; width: 100%; color: var(--accent) } [role=alert] { color: var(--alert) }
+
+.theme-switch { display: inline-flex; gap: .15rem; padding: .16rem; border: 1px solid var(--border); border-radius: 2rem; background: var(--surface) }
+.theme-switch button { display: inline-flex; align-items: center; gap: .35rem; padding: .28rem .65rem; border-radius: 2rem; border-color: transparent; font-size: .88rem }
+.theme-switch button:focus-visible { z-index: 1 }
+input { accent-color: var(--primary) }
+
+main { max-width: 86rem }
+header { gap: 1rem }
+.brand { text-transform: uppercase; letter-spacing: -.06em }
+header small, article small, dt, legend, figcaption, .status-chip { font-family: ui-monospace, monospace }
+header small { border-left: 3px solid var(--signal); padding-left: .65rem }
+.workspace, .login {
+  margin-top: 1.5rem; padding: clamp(1rem, 2.5vw, 2rem);
+  background: var(--surface); border: 1px solid var(--panel-border); border-radius: .7rem;
+}
+.workspace h1, .login h1 { margin: .55rem 0 1rem; letter-spacing: -.045em }
+.heading h1 { margin-bottom: .55rem }
+.workspace > button:first-child { font-size: .88rem }
+.workspace article { background: var(--page); border-left: .25rem solid var(--border) }
+.workspace article:focus-within, .workspace article:hover { border-left-color: var(--accent) }
+.weather .weather-option { margin: 1.2rem 0 }
+label:has(> input[type=checkbox]) { display: flex; align-items: center; gap: .55rem }
+.weather { background: var(--canvas); margin-bottom: 0 }
+.weather h2, .live-grid h2, .inspector h2 { margin: 0 0 .65rem }
+.editor-grid, .live-grid, .replay-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 3fr) minmax(15rem, 1fr); margin-top: 1rem }
+.editor-grid > *, .live-grid > *, .replay-grid > * { min-width: 0; margin: 0 }
+.inspector, .live-grid aside, .replay-grid aside { background: var(--page) }
+.inspector { display: grid; align-content: start; max-height: max(20rem,min(52vh,30rem)); overflow: auto }
+.inspector input, .inspector select { width: 100% }
+.canvas { overflow: hidden; border-radius: .5rem }
+.canvas .react-flow {
+  --xy-background-color: var(--canvas); --xy-node-background-color: var(--node);
+  --xy-node-color: var(--text); --xy-node-border: 1px solid var(--input-border);
+  --xy-edge-stroke: var(--signal); --xy-handle-background-color: var(--signal);
+}
+.canvas .react-flow__node-default { font-weight: 600; border-left: 3px solid var(--signal) }
+.canvas .react-flow__node.affected { border-color: var(--alert) }
+.status-chip { border: 1px solid var(--border); color: var(--signal); padding: .3rem .7rem; border-radius: .35rem }
+.live-grid dl { grid-template-columns: 1fr }
+.live-grid dl div { border-bottom: 1px solid var(--border) }
+.live > .actions { padding: .75rem; background: var(--canvas); border-radius: .4rem }
+dl div { background: var(--page); border: 1px solid var(--panel-border) }
+dt, figcaption { font-size: .84rem }
+dd { font-weight: 650 }
+.table-scroll { overflow-x: auto }
+table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums }
+th,td { border-bottom: 1px solid var(--border); padding: .55rem }
+.replay-grid { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) }
+.replay-grid ol { max-height: 16rem; overflow: auto; overflow-wrap: anywhere }
+@media (max-width: 760px) {
+  .editor-grid, .live-grid, .replay-grid { grid-template-columns: 1fr }
+  .inspector { max-height: none }
+  header { gap: .6rem }
+  .actions label, select, input { max-width: 100% }
+}
+
+.app-layout { display: grid; grid-template-columns: 13rem minmax(0,1fr); gap: 1.25rem; align-items: start }
+.view { min-width: 0 }
+.sidebar { position: sticky; top: 1rem; display: grid; gap: .35rem; padding: 1rem .65rem; margin-top: 1.5rem; background: var(--surface); border: 1px solid var(--border); border-radius: .7rem }
+.sidebar button, .palette button { display: flex; align-items: center; gap: .65rem; text-align: left }
+.sidebar button { border-color: transparent; padding: .7rem .5rem }
+.sidebar button[aria-current=page] { background: var(--node); color: var(--accent); border-left-color: var(--accent) }
+.sidebar svg, .palette svg { flex: none; color: var(--accent) }
+.palette { gap: .5rem }
+.palette small, .comparison-picker small { flex-basis: 100% }
+.palette button { cursor: grab; flex-direction: column; min-width: 6rem; padding: .65rem }
+.palette button:active { cursor: grabbing }
+.comparison-picker { display: grid; justify-items: start }
+.login-layout { display: grid; grid-template-columns: 1.2fr 1fr; align-items: stretch; margin: clamp(2rem,7vh,6rem) auto; max-width: 62rem; padding: 0; overflow: hidden; border: 1px solid var(--border); border-radius: .85rem; background: var(--surface) }
+.login-layout .login { margin: 0; max-width: none; border: 0; padding: clamp(1.5rem,4vw,3rem) }
+.login-network { display: grid; place-items: center; color: #a4dbd3; background-color: #17253a; background-image: radial-gradient(#385069 1px,transparent 1px); background-size: 17px 17px }
+.login-network > svg { width: 100%; max-height: 25rem }
+.login-network rect { fill: #233852; stroke: #78b9b0 }
+.network-wire,.network-packets { fill: none; stroke: #4c707a; stroke-width: 2 }
+.network-packets { stroke: #9ee2d6; stroke-width: 3; stroke-dasharray: 5 43; animation: traffic 2s linear infinite }
+@keyframes traffic { to { stroke-dashoffset: -48 } }
+.live .react-flow__edge.animated .react-flow__edge-path { stroke: var(--accent); stroke-width: 3 }
+@media (max-width: 900px) {
+  .app-layout { grid-template-columns: minmax(0,1fr); gap: 0 }
+  .sidebar { position: static; display: flex; flex-wrap: wrap; margin-top: .65rem }
+}
+@media (max-width: 600px) {
+  .login-layout { grid-template-columns: 1fr }
+  .login-network > svg { height: 9rem }
+}
+@media (prefers-reduced-motion: reduce) {
+  .network-packets, .live .react-flow__edge.animated path { animation: none }
+}
+
+.packet-inspector { display: block }
+.packet-inspector .actions { margin-top: 0 }
+.packet-detail { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(16rem,100%),1fr)); gap: 1rem }
+.packet-detail p { margin: .4rem 0 }
+.packet-detail pre { margin: .4rem 0 0; padding: .7rem; border-radius: .4rem; background: var(--canvas); white-space: pre-wrap; overflow-wrap: anywhere }
+.canvas .react-flow__node.packet-location { outline: 3px solid var(--accent); outline-offset: 3px }
+.packet-hops { display: flex; gap: .35rem; flex-wrap: wrap; margin-top: .7rem }
+.interventions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(21rem,100%),1fr)); gap: 1rem; align-items: start }
+.interventions fieldset { display: grid; min-width: 0; gap: .85rem; align-content: start }
+.interventions legend { font-weight: 700 }
+.interventions h3 { margin: .4rem 0 0; border-bottom: 1px solid var(--border) }
+.measure { display: grid; gap: .35rem; justify-items: start }
+.measure small { line-height: 1.4 }
+.guide p { max-width: 76ch }
+.guide h3 { margin: 0 }
+.guide .guide-flow { color: var(--accent); font-weight: 600 }
+
+.live .react-flow__edge.packet-route .react-flow__edge-path { stroke: var(--accent); stroke-width: 3 }

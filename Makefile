@@ -17,12 +17,12 @@ check:
 acceptance:
 	./scripts/acceptance.sh
 lint:
-	cd apps/simulation && ruff check .
-	cd apps/frontend && npm run lint
-	cd apps/gateway && npm run lint
-	cd apps/integrations && npm run lint
+	cd src/simulation && ruff check .
+	cd src/frontend && npm run lint
+	cd src/gateway && npm run lint
+	cd src/integrations && npm run lint
 format:
-	cd apps/integrations && npm run format
-	cd apps/frontend && npm run format
-	cd apps/gateway && npm run format
-	cd apps/simulation && ruff format .
+	cd src/integrations && npm run format
+	cd src/frontend && npm run format
+	cd src/gateway && npm run format
+	cd src/simulation && ruff format .

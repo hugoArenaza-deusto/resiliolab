@@ -1,0 +1,7 @@
+services:
+  browser:
+    build: ./tests/e2e
+    network_mode: service:gateway
+    environment:
+      E2E_PASSWORD: ${E2E_PASSWORD:?Contraseña temporal de prueba}
+    depends_on: [gateway]

@@ -12,8 +12,16 @@ Actualizado 2026-11-24T16:39:11+01:00 (Europe/Madrid). M1, M2 y M3 aceptados en 
 | M5 · Evidencia y replay | DONE | [Persistencia y ciclo de grabación](docs/progreso/M5.md) |
 | M6 · Integración | DONE · v1.0.0-rc.1 | [Matriz verificada](docs/progreso/M6.md) |
 | M7 · Estabilización | DONE · candidata revisada | [Arranque, seguridad y demo](docs/progreso/M7.md) |
-| M8 · Entrega | Smoke aprobado · pendiente canal académico | [Cierre técnico](docs/progreso/M8.md) |
+| M8 · Entrega | Paquete preparado · TESTING y publicación pendientes | [Cierre técnico](docs/progreso/M8.md) |
 
 La primera aceptación detectó una etiqueta ambigua en el editor. La segunda pasó las 20 pruebas unitarias e integró registro, edición, control de SimPy, dos cuentas, aislamiento de WebSocket, Open-Meteo y persistencia tras reinicio. La matriz y el estado de las pruebas transversales están en [el roadmap](docs/roadmap.md).
 
-El encargo continúa por el roadmap. El diseño visual espera el croquis de Hugo. Hugo conserva el control de los commits.
+El encargo continúa por el roadmap. La primera revisión visual toma como referencia las diapositivas 13–15 del PowerPoint final. El croquis y la aceptación visual de Hugo siguen pendientes. Hugo conserva el control de los commits.
+
+La revisión de interfaz del 26 de noviembre incorpora el menú lateral, la paleta de nodos, el inicio de simulación desde el editor, la actividad por enlace y la comparación de varias ejecuciones. UI-03 a UI-06 están implementadas y UI-02 continúa pendiente de revisión en navegador.
+
+La guía de arquitecturas ofrece tres escenarios de aprendizaje. El inspector permite recorrer paquetes y distinguir el intercambio HTTP observado del recorrido simulado. Las crisis y defensas incluyen el efecto de cada intervención. Véanse UI-07 a UI-11 en el roadmap.
+
+2026-12-14T11:43:26+01:00 · UI-12 y M8-04 verificados. Las cinco nuevas aplicaciones se abren en Guía de arquitecturas y conviven con las tres prácticas anteriores. El código reproducible está en src/, la presentación en presentation/ y la checklist de Hugo en docs/validacion-e2e.md. Estado de entrega TESTING, pendiente de revisión personal, publicación del repositorio y recepción académica. Véase docs/progreso/M8.md.
+
+2026-12-14T11:50:29+01:00 · UI-13 verificada en Chromium. El directo conserva las dimensiones de los nodos al recibir telemetría.

@@ -1,0 +1,189 @@
+import { create } from 'zustand';
+import { applyNodeChanges, applyEdgeChanges, type Node, type Edge, type NodeChange, type EdgeChange } from '@xyflow/react';
+export const kinds = ({
+  generator: 'Generador',
+  gateway: 'Gateway',
+  service: 'Microservicio',
+  database: 'Base de datos',
+  cache: 'Caché',
+  external: 'API externa'
+} as const);
+export type Kind = keyof typeof kinds;
+export type GraphNode = {
+  id: string;
+  kind: Kind;
+  label: string;
+  position: {
+    x: number;
+    y: number;
+  };
+  capacity: number;
+  queueLimit: number;
+  serviceMs: number;
+  requestsPerSecond: number;
+  queuePolicy?: 'FIFO' | 'PRIORITY';
+  balancePolicy?: 'ROUND_ROBIN' | 'LEAST_CONNECTIONS';
+  replicas?: number;
+  requestPriority?: number;
+  cachePolicy?: 'LRU' | 'FIFO';
+  cacheCapacity?: number;
+  requestKeys?: string[];
+};
+type LinkKind = 'route' | 'dependency' | 'lookup';
+export type Graph = {
+  nodes: GraphNode[];
+  edges: {
+    id: string;
+    source: string;
+    target: string;
+    kind: LinkKind;
+  }[];
+};
+export type Scenario = {
+  id?: string;
+  name: string;
+  topology: Graph;
+  config: {
+    spikeWindow?: {start: number; end: number} | null;
+    seed: number;
+    maxSimulationSeconds: number;
+  };
+  sourceScenarioId?: string | null;
+};
+export type FlowNode = Node<Omit<GraphNode, 'id' | 'position'>>;
+type FlowEdge = Edge<{
+  kind: LinkKind;
+}>;
+function edgeKind(source: Kind, target: Kind): LinkKind | undefined {
+  if (source === 'generator' && ['gateway', 'service'].includes(target) || source === 'gateway' && target === 'service') return 'route';
+  if (source === 'service' && target === 'cache') return 'lookup';
+  if (source === 'service' && ['database', 'external', 'service'].includes(target) || source === 'cache' && ['database', 'external'].includes(target)) return 'dependency';
+}
+interface EditorState {
+  nodes: FlowNode[];
+  edges: FlowEdge[];
+  load: (graph: Graph) => void;
+  graph: () => Graph;
+  changeNodes: (changes: NodeChange<FlowNode>[]) => void;
+  changeEdges: (changes: EdgeChange<FlowEdge>[]) => void;
+  add: (kind: Kind, position?: GraphNode['position']) => void;
+  update: (id: string, patch: Partial<FlowNode['data']>) => void;
+  connect: (source: string, target: string) => string | undefined;
+}
+export const useEditor = create<EditorState>((set, get) => ({
+  nodes: [],
+  edges: [],
+  load: graph => set({
+    nodes: graph.nodes.map(({
+      id,
+      position,
+      ...data
+    }) => ({
+      id,
+      position,
+      data
+    })),
+    edges: graph.edges.map(({
+      kind,
+      ...edge
+    }) => ({
+      ...edge,
+      data: {
+        kind
+      },
+      label: kind
+    }))
+  }),
+  graph: () => ({
+    nodes: get().nodes.map(({
+      id,
+      position,
+      data
+    }) => ({
+      id,
+      position,
+      ...data
+    })),
+    edges: get().edges.map(({
+      id,
+      source,
+      target,
+      data
+    }) => ({
+      id,
+      source,
+      target,
+      kind: data!.kind
+    }))
+  }),
+  changeNodes: changes => set(state => {
+    const nodes = applyNodeChanges(changes, state.nodes);
+    const ids = new Set(nodes.map(n => n.id));
+    return {
+      nodes,
+      edges: state.edges.filter(e => ids.has(e.source) && ids.has(e.target))
+    };
+  }),
+  changeEdges: changes => set(state => ({
+    edges: applyEdgeChanges(changes, state.edges)
+  })),
+  add: (kind, position) => set(state => state.nodes.length >= 20 ? state : ({
+    nodes: [...state.nodes, {
+      id: crypto.randomUUID(),
+      position: position ?? {
+        x: 40 + state.nodes.length % 4 * 180,
+        y: 180 + Math.floor(state.nodes.length / 4) * 100
+      },
+      data: {
+        kind,
+        label: kinds[kind],
+        capacity: 1,
+        queueLimit: 12,
+        serviceMs: 80,
+        requestsPerSecond: 8
+      }
+    }]
+  })),
+  update: (id, patch) => set(state => ({
+    nodes: state.nodes.map(n => n.id === id ? {
+      ...n,
+      data: {
+        ...n.data,
+        ...patch
+      }
+    } : n)
+  })),
+  connect: (source, target) => {
+    const {
+      nodes,
+      edges
+    } = get();
+    const a = nodes.find(n => n.id === source),
+      b = nodes.find(n => n.id === target);
+    if (!a || !b || source === target) return 'Selecciona dos nodos distintos';
+    const kind = edgeKind(a.data.kind, b.data.kind);
+    if (!kind) return 'Estos tipos de nodo no admiten esa conexión';
+    if (edges.length >= 40 || edges.some(e => e.source === source && e.target === target)) return 'Conexión duplicada o límite de 40 conexiones';
+    const pending = [target],
+      visited = new Set<string>();
+    while (pending.length) {
+      const id = pending.pop()!;
+      if (id === source) return 'La conexión formaría un ciclo';
+      if (!visited.has(id)) {
+        visited.add(id);
+        pending.push(...edges.filter(e => e.source === id).map(e => e.target));
+      }
+    }
+    set({
+      edges: [...edges, {
+        id: crypto.randomUUID(),
+        source,
+        target,
+        data: {
+          kind
+        },
+        label: kind
+      }]
+    });
+  }
+}));

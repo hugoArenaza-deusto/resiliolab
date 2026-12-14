@@ -175,3 +175,28 @@ M5-01 · Se aplicó la migración a PostgreSQL 16.14 y se verificó que borrar e
 2026-11-24T16:39:11+01:00 · M6 y M7 cerrados con la candidata local `v1.0.0-rc.1` en `35318fe`. Los registros de ambos hitos recogen el alcance congelado y las pruebas.
 
 2026-11-24T16:42:14+01:00 · Hugo confirmó la salida `Smoke final OK` con Compose y el script corregido en `d0e6b01`. El smoke verificó la conexión a PostgreSQL mediante /api/health y la portada del gateway. La demo usa registro local con credenciales elegidas por quien la ejecuta.
+
+## Revisión visual posterior a M8
+
+- [x] UI-01 · Aplicar la composición de las diapositivas 13–15 a la biblioteca, al editor, al directo y al análisis, con tema claro y oscuro. Una prueba de interfaz con datos simulados verificó la navegación desde la biblioteca, el cambio de tema y la presentación de un nodo degradado y su telemetría.
+- [ ] UI-02 · Revisar ambas paletas y la distribución en navegador con Hugo antes de cerrar el diseño.
+
+- [x] UI-03 · Acceso con una topología animada y navegación lateral con iconos y texto.
+- [x] UI-04 · Paleta de seis componentes, colocación por arrastre o pulsación e inicio de simulación desde el editor.
+- [x] UI-05 · Animar las conexiones con transferencias recientes del motor y recuperar la vista de la simulación desde el menú.
+- [x] UI-06 · Comparar dos o más ejecuciones finalizadas mediante series de rendimiento y latencia, resultados y diferencias respecto a la primera selección.
+
+Una prueba local de interfaz con dependencias gráficas sustituidas ejercitó la paleta, la conversión de coordenadas al soltar, el guardado antes de simular y la comparación de tres ejecuciones homónimas. El modelo SimPy verificó que un acierto de caché deja inactivo el enlace hacia la base de datos tras la ventana de un segundo simulado. La revisión visual con Docker y navegador sigue en UI-02.
+
+- [x] UI-07 · Inspeccionar cada solicitud por ID, payload, estado y saltos, con velocidades de 0,01×, 0,1× y 0,5×. Índice temporal privado por simulación.
+- [x] UI-08 · Agrupar crisis y mitigaciones y describir el efecto de cada intervención junto a su control.
+- [x] UI-09 · Representar la consulta meteorológica inicial como paquete #1 e inspeccionar el GET, la respuesta JSON y su procedencia.
+- [x] UI-10 · Identificar la pestaña de la SPA con un favicon de topología.
+- [x] UI-11 · Abrir ejemplos editables desde la guía de arquitecturas y comparar sus resultados con la misma carga.
+
+Verificación local de UI-07 a UI-11: 26 pruebas de motor, contratos, autorización y workers; prueba del integrador con respuesta controlada; comprobación del inspector y de las descripciones en DOM. Los tres ejemplos pasan el contrato Scenario y se ejecutan con SimPy. La revisión en navegador con el despliegue sigue abierta en UI-02.
+
+- [x] UI-12 · Abrir en localhost cinco aplicaciones configuradas y comprobar su recorrido desde la guía hasta la telemetría final. Chromium verificó Fútbol, Comercio con inventario compartido, Streaming, Reparto y Soporte. Evidencia local en test-results/acceptance-20261214T114048-mzebGk.log.
+- [x] M8-04 · Reproducir el despliegue desde src/ y preparar los materiales exigidos. Smoke aprobado en una copia independiente, README de instalación, PDF de cinco diapositivas y ZIP local de 68 443 bytes con README.txt y presentación.
+- [ ] M8-05 · Publicar la revisión aceptada en el repositorio público y comprobar acceso anónimo a src/ y presentation/. El repositorio está privado. La revisión manual de Hugo y el justificante académico siguen pendientes.
+- [x] UI-13 · Mantener visibles los nodos durante las actualizaciones del directo. Chromium vigiló las cinco plantillas hasta COMPLETED. Evidencia en test-results/acceptance-20261214T114810-zXVY9V.log.
