@@ -21,9 +21,21 @@ services:
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:8080}
     networks: [private]
+    volumes:
+      - assistant_socket:/run/resiliolab:ro
     depends_on:
       db:
         condition: service_healthy
+  assistant:
+    profiles: [ai]
+    build: ./assistant
+    network_mode: host
+    environment:
+      ASSISTANT_MODEL: ${ASSISTANT_MODEL:-qwen3:8b}
+      OLLAMA_URL: ${OLLAMA_URL:-http://127.0.0.1:11434}
+    volumes:
+      - assistant_socket:/run/resiliolab
+    restart: unless-stopped
   integrations:
     build: ./integrations
     networks: [private, outbound]
@@ -44,3 +56,4 @@ networks:
   outbound: {}
 volumes:
   pgdata: {}
+  assistant_socket: {}
