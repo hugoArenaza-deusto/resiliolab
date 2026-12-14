@@ -41,5 +41,5 @@ export function HistoryChart({runs, metric, time}: {time?: number; runs: Series[
       data: [{xAxis: time}]
     }}]});
   }, [time, runs, theme, metric]);
-  return <div ref={element} role="img" aria-label={metric === 'throughput' ? 'Solicitudes completadas por segundo de tiempo simulado' : 'Latencia p95 en milisegundos'} style={{height: 260}} />;
+  return <div ref={element} role="img" aria-label={metric === 'throughput' ? 'Solicitudes completadas por segundo de tiempo simulado' : 'Latencia p95 en milisegundos'} style={{height: 260, minWidth: 0, overflow: 'hidden'}} />;
 }
