@@ -1,4 +1,5 @@
-import type { Graph, GraphNode, Kind, Scenario } from './editorStore';
+import { Icon } from './Icons';
+import { kinds, type Graph, type GraphNode, type Kind, type Scenario } from './editorStore';
 
 function node(id: string, label: string, kind: Kind, x: number, y: number, serviceMs: number): GraphNode {
   return {id, label, kind, position: {x, y}, capacity: 1, queueLimit: 12, serviceMs, requestsPerSecond: 8};
@@ -17,7 +18,16 @@ const matchConfig = {seed: 42, maxSimulationSeconds: 30, spikeWindow: {start: 10
 const match = {...node('fans', 'Aficionados', 'generator', 0, 100, 1),
   requestsPerSecond: 10, requestKeys: ['derbi', 'final', 'derbi']};
 
-export const lessons: {scenario: Scenario; flow: string; exercise: string}[] = [
+const topics = ['Caché y consultas repetidas', 'Capacidad y reparto de carga', 'Fallos en cadena'] as const;
+type Lesson = {
+  scenario: Scenario;
+  topic: typeof topics[number];
+  question: string;
+  flow: string;
+  roles: Record<string, string>;
+  exercise: string;
+};
+export const lessons: Lesson[] = [
   {
     scenario: {name: 'Fútbol · Marcadores en directo', config: matchConfig, topology: {
       nodes: [match, {...node('scores','Marcadores','service',200,100,12), capacity: 4},
@@ -25,6 +35,14 @@ export const lessons: {scenario: Scenario; flow: string; exercise: string}[] = [
         node('results','Partidos','database',600,100,90)],
       edges: [edge('fans','scores','route'), edge('scores','cache','lookup'), edge('cache','results','dependency')]
     }},
+    topic: 'Caché y consultas repetidas',
+    question: '¿Cómo responder a todos los aficionados cuando hay un gol?',
+    roles: {
+      fans: 'Alterna consultas al derbi y a la final. Durante el pico pasa de 10 a 40 solicitudes/s de media.',
+      scores: 'Mantiene ocupada una plaza por consulta mientras espera el marcador.',
+      cache: 'Busca por partido. Si encuentra la clave, responde aquí. Si falta, consulta Partidos y guarda la clave al recibir la respuesta.',
+      results: 'Simula una lectura del marcador. Con una plaza, las lecturas simultáneas esperan turno.'
+    },
     flow: 'Aficionados → Marcadores → Resultados recientes → Partidos',
     exercise: 'El gol del segundo 10 cuadruplica la demanda durante 10 s. Sigue dos consultas al derbi y observa los aciertos de caché. Repite con la caché desactivada y compara las visitas a Partidos.'
   },
@@ -37,6 +55,16 @@ export const lessons: {scenario: Scenario; flow: string; exercise: string}[] = [
       edges: [edge('buyers','shop','route'), edge('staff','panel','route'), edge('shop','stock','dependency'),
         edge('panel','stock','dependency'), edge('stock','db','dependency')]
     }},
+    topic: 'Capacidad y reparto de carga',
+    question: '¿Puede una avalancha de compradores ralentizar el panel de los empleados?',
+    roles: {
+      buyers: 'Genera consultas de producto desde el escaparate.',
+      staff: 'Simula a empleados que revisan las existencias con una demanda independiente.',
+      shop: 'Atiende al comprador y solicita la disponibilidad al inventario.',
+      panel: 'Envía las consultas internas al mismo inventario que usa la tienda.',
+      stock: 'Ambas aplicaciones compiten por sus dos plazas. Cada consulta mantiene una plaza hasta que responde la base de datos.',
+      db: 'Procesa una lectura a la vez. Aumentar las plazas de la tienda puede trasladar la espera hasta aquí.'
+    },
     flow: 'Tienda y panel de almacén → Inventario común → Existencias',
     exercise: 'Modela las dos aplicaciones de un monorepo. Sigue paquetes de compradores y empleados hasta el inventario compartido. Duplica el escenario y sube solo Compradores de 8 a 32 solicitudes/s. Observa dónde crece la cola.'
   },
@@ -47,6 +75,13 @@ export const lessons: {scenario: Scenario; flow: string; exercise: string}[] = [
         {...node('play','Inicio de reproducción','service',400,100,100), replicas: 2, queueLimit: 5}],
       edges: [edge('viewers','entry','route'), edge('entry','play','route')]
     }},
+    topic: 'Capacidad y reparto de carga',
+    question: '¿Cuántas reproducciones pueden empezar a la vez durante un estreno?',
+    roles: {
+      viewers: 'Cada petición inicia una reproducción. El pico lleva la demanda media a 32 inicios/s.',
+      entry: 'Usa LEAST_CONNECTIONS para elegir la réplica con menos peticiones activas y en espera.',
+      play: 'Cada réplica procesa un inicio en 100 ms. Dos réplicas admiten unas 20 operaciones/s en condiciones ideales. Al llenarse sus colas empiezan los rechazos.'
+    },
     flow: 'Espectadores → Entrada → Inicio de reproducción (2 réplicas)',
     exercise: 'El estreno multiplica la demanda entre los segundos 10 y 20. Añade una réplica antes del pico y compara las colas con la ejecución inicial. Cada petición representa el inicio de una reproducción.'
   },
@@ -58,6 +93,15 @@ export const lessons: {scenario: Scenario; flow: string; exercise: string}[] = [
       edges: [edge('diners','orders','route'), edge('orders','restaurant','dependency'),
         edge('orders','payment','dependency'), edge('orders','ledger','dependency')]
     }},
+    topic: 'Fallos en cadena',
+    question: '¿Se registra el pedido si la pasarela de pago tarda demasiado?',
+    roles: {
+      diners: 'Genera pedidos de comida independientes.',
+      orders: 'Coordina las tres operaciones en orden. Una petición dispone de 3 s para todo el recorrido. Si una operación falla, se detiene.',
+      restaurant: 'Simula la confirmación del restaurante antes del cobro.',
+      payment: 'Simula la autorización del pago. Degradar esta API añade 3 s y agota el plazo.',
+      ledger: 'Representa la escritura final. Solo recibe los pedidos que superan ambos pasos anteriores.'
+    },
     flow: 'Pedidos consulta al restaurante, solicita el pago y registra el pedido.',
     exercise: 'Inspecciona un pedido completado. Degrada Pagos y sigue otro pedido hasta que agote su tiempo. Comprueba en qué salto se detiene. Restaura la latencia para ver cómo se recupera el registro.'
   },
@@ -68,6 +112,13 @@ export const lessons: {scenario: Scenario; flow: string; exercise: string}[] = [
         {...node('desk','Atención','service',240,80,110), queuePolicy: 'PRIORITY', queueLimit: 16}],
       edges: [edge('normal','desk','route'), edge('urgent','desk','route')]
     }},
+    topic: 'Capacidad y reparto de carga',
+    question: '¿Qué pasa con una incidencia urgente cuando ya hay clientes esperando?',
+    roles: {
+      normal: 'Envía consultas frecuentes con prioridad 7.',
+      urgent: 'Envía incidencias con prioridad 0, la más alta.',
+      desk: 'Cuando se libera la plaza, PRIORITY elige el número más bajo entre quienes esperan. El trabajo en curso continúa. FIFO atiende por orden de llegada.'
+    },
     flow: 'Consultas normales (prioridad 7) e incidencias urgentes (prioridad 0) → Atención',
     exercise: 'Comprueba la prioridad en el payload de cada paquete. Cuando hay cola, el siguiente turno es para la prioridad más alta. Duplica el escenario, cambia la cola a FIFO y compara el tiempo de paquetes urgentes con los mismos ID.'
   },
@@ -76,6 +127,13 @@ export const lessons: {scenario: Scenario; flow: string; exercise: string}[] = [
       nodes: [clients, weatherService, provider],
       edges: [edge('clients','weather','route'), edge('weather','provider','dependency')]
     }},
+    topic: 'Caché y consultas repetidas',
+    question: '¿Cuánto cuesta consultar al proveedor en cada petición?',
+    roles: {
+      clients: 'Repite Bilbao dos veces antes de pedir Madrid. Cada ciudad es una clave.',
+      weather: 'Prepara la consulta y espera la respuesta antes de liberar su plaza.',
+      provider: 'Añade la espera de una API simulada en cada petición. Con el servicio anterior, cada recorrido sin cola tarda 128 ms.'
+    },
     flow: 'Clientes → Pronóstico → Proveedor meteorológico',
     exercise: 'Cada consulta visita el proveedor, incluso si se repite la ciudad. Guarda el experimento y anota la latencia p95 y las solicitudes completadas por segundo.'
   },
@@ -84,6 +142,14 @@ export const lessons: {scenario: Scenario; flow: string; exercise: string}[] = [
       nodes: [clients, weatherService, {...node('cache','Caché por ciudad','cache',420,100,2), cacheCapacity: 2}, provider],
       edges: [edge('clients','weather','route'), edge('weather','cache','lookup'), edge('cache','provider','dependency')]
     }},
+    topic: 'Caché y consultas repetidas',
+    question: '¿Cuántos accesos al proveedor ahorra guardar dos ciudades?',
+    roles: {
+      clients: 'Reproduce la misma secuencia y demanda que Pronóstico directo.',
+      weather: 'Busca la ciudad en la caché antes de recurrir al proveedor.',
+      cache: 'Puede guardar ambas ciudades. Si necesita espacio, LRU expulsa la clave que lleva más tiempo sin consultarse.',
+      provider: 'Solo atiende consultas que atraviesan la caché. Un acierto reduce el recorrido sin cola de 130 a 10 ms.'
+    },
     flow: 'Clientes → Pronóstico → Caché por ciudad → Proveedor en caso de fallo de caché',
     exercise: 'Repite la prueba con las mismas ciudades. Inspecciona dos paquetes con la misma clave y comprueba dónde acaba cada recorrido. Después reduce la caché a una entrada y observa los fallos.'
   },
@@ -95,22 +161,73 @@ export const lessons: {scenario: Scenario; flow: string; exercise: string}[] = [
       edges: [edge('clients','checkout','route'), edge('checkout','stock','dependency'),
         edge('checkout','payment','dependency'), edge('checkout','orders','dependency')]
     }},
+    topic: 'Fallos en cadena',
+    question: '¿Cómo afecta una caída externa a la compra completa?',
+    roles: {
+      clients: 'Inicia compras con la clave pedido.',
+      checkout: 'Ejecuta cada dependencia en el orden de las conexiones. Mientras espera, su única plaza sigue ocupada.',
+      stock: 'Comprueba la disponibilidad antes de intentar el cobro.',
+      payment: 'Simula el cobro. Al activar el circuit breaker, los fallos repetidos abren el circuito y las nuevas llamadas se rechazan temporalmente.',
+      orders: 'Simula la escritura de una compra confirmada. Compara sus visitas con las de Inventario para localizar dónde se interrumpe el flujo.'
+    },
     flow: 'Compra consulta inventario, solicita el pago y registra el pedido.',
     exercise: 'Degrada solo la pasarela de pago. Sigue un paquete para ver si llega a Pedidos y observa los timeouts. Inventario y pagos son proveedores simulados con tiempos de servicio independientes.'
   }
 ];
 
+function settings(node: GraphNode) {
+  if (node.kind === 'generator') {
+    return [node.requestsPerSecond + ' solicitudes/s', 'Prioridad ' + (node.requestPriority ?? 1),
+      'Claves en orden ' + node.requestKeys?.join(' → ')].join(' · ');
+  }
+  const values = [node.serviceMs + ' ms', node.capacity === 1 ? '1 plaza' : node.capacity + ' plazas',
+    'Cola ' + (node.queuePolicy ?? 'FIFO') + ' de ' + node.queueLimit];
+  if (node.kind === 'cache') values.push((node.cachePolicy ?? 'LRU') + ' · ' + (node.cacheCapacity ?? 8) + ' claves');
+  if (node.kind === 'gateway') values.push(node.balancePolicy ?? 'ROUND_ROBIN');
+  if (node.replicas) values.push(node.replicas + ' réplicas');
+  return values.join(' · ');
+}
+
 export function ArchitectureGuide({open}: {open: (scenario: Scenario) => void}) {
   return <section className="workspace guide"><h1>Guía de arquitecturas</h1>
-    <h2>¿Qué necesita una solicitud para terminar?</h2>
-    <p>Dibuja primero al cliente y al servicio que responde. Añade una dependencia por cada operación que ese servicio necesita. Una base de datos tiene sentido si el servicio lee o guarda información. Una API externa representa una operación que depende de otro sistema.</p>
-    <p>Por ejemplo, Clientes → Gateway → Pronóstico → Base de datos sirve para leer un pronóstico ya almacenado. Para pedir datos al proveedor durante la consulta, conecta Pronóstico a una API externa. Añade un gateway si quieres estudiar cómo se reparte la demanda entre servicios.</p>
-    <h2>Arquitecturas para probar</h2>
-    {lessons.map(({scenario, flow, exercise}) => <article key={scenario.name}><div><h3>{scenario.name}</h3>
-      <p className="guide-flow">{flow}</p><p>{exercise}</p>
-      <button onClick={() => open(structuredClone(scenario))}>Abrir {scenario.name} en el editor</button></div></article>)}
-    <h2>Cómo hacer una comparación justa</h2>
-    <p>Las dos prácticas de pronóstico comparten semilla, demanda y duración. Para la primera comparación, deja desactivada la consulta observada de Open-Meteo. Pulsa «Guardar experimento» en cada ejecución y deja que ambas lleguen al final. En «Comparar laboratorios», selecciona primero la ejecución directa como referencia.</p>
-    <p>Lee la latencia junto con las solicitudes completadas, los rechazos y los timeouts. Una latencia baja entre las solicitudes que acabaron puede ocultar muchas solicitudes perdidas. Cambia después una sola condición y comprueba si la ventaja se mantiene.</p>
+    <p>Elige una pregunta. Despliega el recorrido para entender cada nodo o abre la práctica en el editor para probarla.</p>
+    <details className="guide-basics">
+      <summary>Cómo leer una arquitectura</summary>
+      <p>Un generador crea peticiones. El gateway elige una ruta. Un microservicio atiende la petición y consulta sus dependencias en orden. Una caché puede acortar el recorrido si ya conoce la clave.</p>
+      <p>Las plazas indican cuántas peticiones se atienden a la vez. Cuando se ocupan, las siguientes esperan en cola. Si se llena, el nodo rechaza la siguiente petición. Los milisegundos indican el trabajo propio de cada nodo. Las esperas y las dependencias se suman al recorrido.</p>
+      <p>Las API y las bases de datos del grafo son simuladas. Puedes seguir cada salto en Paquetes. Si activas Open-Meteo, el primer paquete incorpora la observación de Bilbao y se usa la latencia observada para las API externas.</p>
+    </details>
+    {topics.map(topic => <section key={topic}>
+      <h2>{topic}</h2>
+      {lessons.filter(lesson => lesson.topic === topic).map(({scenario, question, flow, roles, exercise}) => {
+        const {seed, maxSimulationSeconds, spikeWindow} = scenario.config;
+        return <article key={scenario.name}>
+          <div className="lesson-heading">
+            <div><h3>{scenario.name}</h3><p>{question}</p></div>
+            <button aria-label={'Abrir ' + scenario.name + ' en el editor'}
+              onClick={() => open(structuredClone(scenario))}>Abrir en el editor</button>
+          </div>
+          <details>
+            <summary>Recorrido y función de los {scenario.topology.nodes.length} nodos</summary>
+            <p className="guide-flow">{flow}</p>
+            <small>Semilla {seed} · {maxSimulationSeconds} s{spikeWindow && ' · Pico ×4 de ' + spikeWindow.start + ' a ' + spikeWindow.end + ' s'}</small>
+            <ul>{scenario.topology.nodes.map(item => <li key={item.id}>
+              <Icon name={item.kind}/>
+              <div><strong>{item.label}</strong> · {kinds[item.kind]}
+                <p>{roles[item.id]}</p>
+                <small>{settings(item)}</small>
+              </div>
+            </li>)}</ul>
+            <h4>Prueba en el laboratorio</h4>
+            <p>{exercise}</p>
+          </details>
+        </article>;
+      })}
+    </section>)}
+    <details className="guide-basics">
+      <summary>Cómo comparar dos ejecuciones</summary>
+      <p>Empieza por Pronóstico directo y Pronóstico con caché. Comparten semilla, demanda y duración. Deja Open-Meteo desactivado, pulsa Guardar experimento durante cada ejecución y deja que ambas terminen. En Comparar laboratorios selecciona primero la ejecución directa como referencia.</p>
+      <p>El p95 indica el tiempo en el que terminó al menos el 95 % de las solicitudes completadas de la muestra. Comprueba también cuántas se completaron, cuántas se rechazaron y cuántas agotaron el tiempo. Repite cambiando una sola condición.</p>
+    </details>
   </section>;
 }

@@ -92,10 +92,46 @@ async function validateArchitectures(client) {
     }],
     ['Soporte · Incidencias prioritarias', m => assert.ok(m.nodes.desk.visits > 0 && m.queueRejected > 0)]
   ];
+  await page.getByRole('button', {name:'Guía de arquitecturas'}).click();
+  const practices = page.locator('.guide article');
+  assert.equal(await practices.count(), 8);
+  for (const practice of await practices.all()) {
+    await practice.locator('summary').click();
+    const nodes = practice.locator('li');
+    assert.ok(await nodes.count() >= 3);
+    for (const node of await nodes.all()) {
+      assert.ok(await node.locator('p').innerText());
+      assert.ok(await node.locator('small').innerText());
+    }
+  }
+  const helpCounts = new Map([
+    ['fans', 4], ['scores', 7], ['cache', 7], ['results', 5], ['entry', 6], ['restaurant', 5]
+  ]);
   for (const [name, verify] of cases) {
     await page.getByRole('button', {name:'Guía de arquitecturas'}).click();
     await page.getByRole('button', {name:'Abrir ' + name + ' en el editor'}).click();
     assert.equal(await page.getByLabel('Nombre', {exact:true}).inputValue(), name);
+    await page.locator('.editor .react-flow__node').first().waitFor();
+    for (const [id, count] of helpCounts) {
+      const component = page.locator('.editor .react-flow__node[data-id="' + id + '"]');
+      if (!await component.count()) continue;
+      await component.click();
+      const inspector = page.locator('.editor .inspector');
+      await inspector.locator('.node-purpose summary').click();
+      assert.ok(await inspector.locator('.node-purpose p').isVisible());
+      const fields = inspector.locator('.node-field');
+      assert.equal(await fields.count(), count);
+      for (const field of await fields.all()) {
+        const input = field.locator('input,select');
+        const value = await input.inputValue();
+        const toggle = field.getByRole('button', {name:/Ayuda sobre/});
+        await toggle.click();
+        assert.ok(await field.locator('.field-help').isVisible());
+        await toggle.click();
+        assert.equal(await input.inputValue(), value);
+      }
+      helpCounts.delete(id);
+    }
     const created = page.waitForResponse(r => r.url().endsWith('/api/simulations') && r.status() === 202);
     await page.getByRole('button', {name:'Guardar y simular'}).click();
     const {simulationId} = await (await created).json();
@@ -113,7 +149,7 @@ async function validateArchitectures(client) {
       observer.observe(graph, {subtree: true, childList: true, attributes: true, attributeFilter: ['style']});
     });
     await page.getByLabel('Velocidad').selectOption('4');
-    await page.locator('.status-chip').filter({hasText:'COMPLETED'}).waitFor({timeout:45000});
+    await page.locator('.status-chip').filter({hasText:'Completada'}).waitFor({timeout:45000});
     const snapshot = await client.request('GET', '/simulations/' + simulationId + '/snapshot');
     assert.equal(await canvas.getAttribute('data-nodes-disappeared'), null, name);
     assert.ok(snapshot.payload.metrics.completed > 0);
@@ -122,6 +158,7 @@ async function validateArchitectures(client) {
     assert.ok(packet.hops.length >= 2);
     console.log('UI-12 ·', name, '·', snapshot.payload.metrics.completed, 'completadas');
   }
+  assert.equal(helpCounts.size, 0);
   assert.equal((await client.request('GET', '/scenarios')).length, cases.length);
 }
 try {
@@ -196,6 +233,27 @@ try {
     await p.getByRole('button', {name:'API externa'}).dragTo(pane, {
       sourcePosition: {x: 10, y: 10}, targetPosition: {x: 60, y: 60}
     });
+    const weather = p.locator('.react-flow__node[data-id="service"]');
+    const actions = p.getByRole('group', {name:'Acciones del nodo'});
+    const startLink = async () => {
+      await weather.click({button:'right'});
+      await actions.getByRole('button', {name:'Conectar'}).click();
+      assert.equal(await p.locator('.link-target').count(), 1);
+      assert.equal(await p.locator('.link-target').innerText(), 'API externa');
+    };
+    await startLink();
+    await p.keyboard.press('Escape');
+    await p.locator('.link-prompt').waitFor({state:'hidden'});
+    await startLink();
+    await p.locator('.link-target').click();
+    await p.getByText('Conexión añadida').waitFor();
+    await weather.click({button:'right'});
+    assert.ok(await actions.getByRole('button', {name:'Conectar'}).isDisabled());
+    await p.keyboard.press('Escape');
+    await p.locator('.react-flow__node').filter({hasText:'API externa'}).click({button:'right'});
+    await actions.getByRole('button', {name:'Quitar nodo'}).click();
+    assert.equal(await p.locator('.react-flow__node').count(), 4);
+    await p.getByRole('button', {name:'API externa', exact:true}).click();
     await p.getByLabel('Origen', {exact:true}).selectOption({label:'Weather'});
     await p.getByLabel('Destino', {exact:true}).selectOption({label:'API externa'});
     await p.getByRole('button', {name:'Conectar',exact:true}).click();
@@ -268,6 +326,15 @@ try {
     await p.getByRole('button', {
       name: 'Reanudar'
     }).click();
+    await p.locator('.live-grid .react-flow__node[data-id="service"]').click();
+    await p.getByRole('button', {name:'Añadir réplica'}).click();
+    await p.getByText(/2 réplicas/).waitFor();
+    await p.getByRole('button', {name:'Paquetes', exact:true}).click();
+    await p.locator('.packet-detail').waitFor();
+    await p.getByRole('button', {name:'Eventos', exact:true}).click();
+    await p.getByText(/Escalado · Weather/).waitFor();
+    await p.getByRole('button', {name:'Métricas', exact:true}).click();
+    await p.getByRole('button', {name:'← Tráfico global'}).click();
     const recovery = p.waitForResponse(r => r.url().endsWith('/snapshot') && r.ok());
     await p.evaluate(() => window.lastLabSocket.close());
     const recovered = await (await recovery).json();

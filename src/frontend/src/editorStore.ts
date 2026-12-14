@@ -59,6 +59,27 @@ function edgeKind(source: Kind, target: Kind): LinkKind | undefined {
   if (source === 'service' && target === 'cache') return 'lookup';
   if (source === 'service' && ['database', 'external', 'service'].includes(target) || source === 'cache' && ['database', 'external'].includes(target)) return 'dependency';
 }
+export function checkConnection(nodes: FlowNode[], edges: FlowEdge[], source: string, target: string):
+  {kind: LinkKind} | {error: string} {
+  const a = nodes.find(n => n.id === source),
+    b = nodes.find(n => n.id === target);
+  if (!a || !b || source === target) return {error: 'Selecciona dos nodos distintos'};
+  const kind = edgeKind(a.data.kind, b.data.kind);
+  if (!kind) return {error: 'Estos tipos de nodo no admiten esa conexión'};
+  if (edges.length >= 40 || edges.some(e => e.source === source && e.target === target)) return {error: 'Conexión duplicada o límite de 40 conexiones'};
+  const pending = [target],
+    visited = new Set<string>();
+  while (pending.length) {
+    const id = pending.pop()!;
+    if (id === source) return {error: 'La conexión formaría un ciclo'};
+    if (!visited.has(id)) {
+      visited.add(id);
+      pending.push(...edges.filter(e => e.source === id).map(e => e.target));
+    }
+  }
+  return {kind};
+}
+
 interface EditorState {
   nodes: FlowNode[];
   edges: FlowEdge[];
@@ -154,26 +175,10 @@ export const useEditor = create<EditorState>((set, get) => ({
     } : n)
   })),
   connect: (source, target) => {
-    const {
-      nodes,
-      edges
-    } = get();
-    const a = nodes.find(n => n.id === source),
-      b = nodes.find(n => n.id === target);
-    if (!a || !b || source === target) return 'Selecciona dos nodos distintos';
-    const kind = edgeKind(a.data.kind, b.data.kind);
-    if (!kind) return 'Estos tipos de nodo no admiten esa conexión';
-    if (edges.length >= 40 || edges.some(e => e.source === source && e.target === target)) return 'Conexión duplicada o límite de 40 conexiones';
-    const pending = [target],
-      visited = new Set<string>();
-    while (pending.length) {
-      const id = pending.pop()!;
-      if (id === source) return 'La conexión formaría un ciclo';
-      if (!visited.has(id)) {
-        visited.add(id);
-        pending.push(...edges.filter(e => e.source === id).map(e => e.target));
-      }
-    }
+    const {nodes, edges} = get();
+    const result = checkConnection(nodes, edges, source, target);
+    if ('error' in result) return result.error;
+    const {kind} = result;
     set({
       edges: [...edges, {
         id: crypto.randomUUID(),

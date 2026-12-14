@@ -71,9 +71,6 @@ label:has(> input[type=checkbox]) { display: flex; align-items: center; gap: .55
 .canvas .react-flow__node-default { font-weight: 600; border-left: 3px solid var(--signal) }
 .canvas .react-flow__node.affected { border-color: var(--alert) }
 .status-chip { border: 1px solid var(--border); color: var(--signal); padding: .3rem .7rem; border-radius: .35rem }
-.live-grid dl { grid-template-columns: 1fr }
-.live-grid dl div { border-bottom: 1px solid var(--border) }
-.live > .actions { padding: .75rem; background: var(--canvas); border-radius: .4rem }
 dl div { background: var(--page); border: 1px solid var(--panel-border) }
 dt, figcaption { font-size: .84rem }
 dd { font-weight: 650 }
@@ -129,14 +126,136 @@ th,td { border-bottom: 1px solid var(--border); padding: .55rem }
 .packet-detail pre { margin: .4rem 0 0; padding: .7rem; border-radius: .4rem; background: var(--canvas); white-space: pre-wrap; overflow-wrap: anywhere }
 .canvas .react-flow__node.packet-location { outline: 3px solid var(--accent); outline-offset: 3px }
 .packet-hops { display: flex; gap: .35rem; flex-wrap: wrap; margin-top: .7rem }
-.interventions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(21rem,100%),1fr)); gap: 1rem; align-items: start }
-.interventions fieldset { display: grid; min-width: 0; gap: .85rem; align-content: start }
-.interventions legend { font-weight: 700 }
-.interventions h3 { margin: .4rem 0 0; border-bottom: 1px solid var(--border) }
-.measure { display: grid; gap: .35rem; justify-items: start }
-.measure small { line-height: 1.4 }
 .guide p { max-width: 76ch }
 .guide h3 { margin: 0 }
 .guide .guide-flow { color: var(--accent); font-weight: 600 }
 
 .live .react-flow__edge.packet-route .react-flow__edge-path { stroke: var(--accent); stroke-width: 3 }
+
+/* Live simulation workspace */
+main:has(.live) { max-width: none; padding: 0 clamp(.75rem, 1.8vw, 2rem) 1rem }
+main:has(.live) header { padding: .65rem 0 }
+main:has(.live) header small { display: none }
+main:has(.live) .theme-switch { margin-left: auto }
+main:has(.live) .sidebar { margin-top: 1rem; font-size: .9rem }
+.live { padding-top: 1rem; font-size: .9rem }
+.live h1 { font-size: clamp(1.15rem, 1.6vw, 1.65rem); margin: 0; overflow-wrap: anywhere; letter-spacing: -.025em }
+.run-bar, .run-controls, .dock-menu { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem }
+.run-bar { justify-content: space-between }
+.run-controls > button, .run-controls select { padding: .45rem .75rem }
+.run-controls button:first-child { border-color: var(--accent); color: var(--accent) }
+.live .status-chip { display: inline-flex; align-items: center; gap: .4rem; border: 0; padding: 0; margin-top: .3rem; font-size: .82rem }
+.status-chip::before { content: ''; width: .5rem; height: .5rem; border-radius: 50%; background: currentColor }
+.status-chip:not([data-state=RUNNING]) { color: var(--muted) }
+.live [role=status] { padding: .5rem; border-left: 3px solid var(--accent) }
+.live dl { margin: 0; gap: 0 }
+.live dl div { background: transparent; padding: .5rem 1rem; border: none; border-radius: 0 }
+.live dt { font: inherit; font-size: .82rem }
+.live dd { font-size: 1.1rem }
+.live .run-metrics, .live-inspector, .live-dock { background: var(--surface); border: 1px solid var(--panel-border); border-radius: .7rem }
+.live .run-metrics { grid-template-columns: repeat(5,1fr); margin: .85rem 0 }
+.live .run-metrics div + div { border-left: 1px solid var(--panel-border) }
+.run-metrics dd { font-size: 1.3rem }
+.live-grid { grid-template-columns: minmax(0,1fr) clamp(18rem,23vw,23rem); gap: .9rem; margin: 0 }
+.live-grid .canvas, .live-grid .live-inspector { height: clamp(23rem, calc(100dvh - 29rem), 65dvh); min-height: 0 }
+.live-grid .canvas { background: var(--canvas) }
+.live-grid .react-flow__node-default { background: var(--surface); color: var(--text); border-radius: .65rem; cursor: pointer; text-align: left; padding: .6rem; box-shadow: 0 3px 8px #13233812 }
+.live-grid .react-flow__node-default:is(:hover,.inspected) { border-color: var(--accent); background: var(--node); box-shadow: 0 0 0 2px var(--accent) }
+.live-grid .react-flow__node.affected { border-color: var(--alert); color: var(--alert) }
+.component-label { display: flex; align-items: center; gap: .55rem; overflow-wrap: anywhere }
+.component-label svg { flex: none; color: var(--signal) }
+.component-label small { display: block; font-size: 10px; font-weight: 450; margin-top: .15rem }
+.live-grid .live-inspector { overflow: auto; padding: .8rem; background: var(--surface) }
+.live-inspector select { width: 100%; min-width: 0; font-weight: 600 }
+.live-inspector label { grid-template-columns: minmax(0,1fr) }
+.live-inspector p { color: var(--muted); font-size: .85rem }
+.live-inspector h2 { margin: .35rem 0; display: flex; gap: .35rem; align-items: center; font-size: .85rem }
+.live-inspector .reset-inspector { float: right; background: transparent; border: none; color: var(--accent); padding: .35rem 0; font-size: .8rem }
+.live-inspector .node-stats { clear: both; grid-template-columns: repeat(3,1fr) }
+.live-inspector .node-stats div { padding: 0 }
+.live-inspector fieldset { display: grid; min-width: 0; border: none; padding: 0; margin: .65rem 0 0; gap: .35rem }
+.live-inspector legend { width: 100%; border-top: 1px solid var(--border); padding: .4rem 0 .2rem; font: inherit; font-weight: 650; color: var(--signal) }
+.live-inspector fieldset:first-of-type legend { color: var(--alert) }
+.measure { display: grid; grid-template-columns: minmax(0,1fr) 1.6rem; gap: .4rem; align-items: center }
+.measure button { font-size: .85rem; text-align: left; background: var(--page); padding: .45rem .6rem }
+.measure button[aria-pressed=true] { background: var(--primary) }
+.measure details { display: contents }
+.measure summary { list-style: none; color: var(--muted); border: 1px solid var(--border); border-radius: 50%; cursor: pointer; text-align: center; width: 1.5rem; height: 1.5rem }
+.measure small { grid-column: 1/-1 }
+.live-dock { margin-top: .85rem; overflow: hidden }
+.dock-menu { border-bottom: 1px solid var(--panel-border); padding: 0 .75rem; gap: .35rem }
+.dock-menu button { border: none; border-bottom: 2px solid transparent; background: transparent; border-radius: 0; padding: .65rem; font-size: .86rem; color: var(--muted) }
+.dock-menu button[aria-pressed=true] { color: var(--accent); border-color: currentColor; font-weight: 650 }
+.dock-menu button:nth-child(4) { margin-left: auto }
+.live-summary { display: grid; grid-template-columns: 2fr 3fr; align-items: center }
+.live-summary dl { grid-template-columns: repeat(4,1fr) }
+.live-summary figure { border: 0; margin: 0; padding: .75rem 1rem }
+.live-summary svg { height: 5rem; margin-top: .35rem; background: repeating-linear-gradient(0deg,var(--panel-border) 0 1px, transparent 1px 25%) }
+.live .packet-inspector { min-width: 0; margin: 0; border: 0 }
+.packet-inspector legend { padding-top: .75rem }
+.packet-detail { overflow-wrap: anywhere }
+@media (max-width: 1150px) {
+  main:has(.live) .app-layout { grid-template-columns: minmax(0,1fr) }
+  main:has(.live) .sidebar { display: flex; overflow: auto; flex-wrap: nowrap; position: static; margin-top: .4rem; padding: .2rem; white-space: nowrap }
+  main:has(.live) .app-layout { gap: 0 }
+  .live-summary { grid-template-columns: 1fr }
+}
+@media (max-width: 760px) {
+  .live-grid { grid-template-columns: minmax(0,1fr) }
+  .live-grid .live-inspector { height: auto }
+  .live-grid .canvas { height: 36dvh; min-height: 15rem }
+  .live .run-metrics, .live-summary dl { grid-template-columns: repeat(2,1fr) }
+  .live .run-metrics div + div { border: 0 }
+  .dock-menu button:nth-child(4) { margin-left: 0 }
+  .live dl div, .dock-menu button { padding: .4rem }
+}
+
+.node-menu {
+  position: fixed; z-index: 20; display: grid; width: min(15rem, 95vw);
+  max-height: calc(100dvh - 1rem); overflow: auto; padding: .4rem;
+  background: var(--surface); border: 1px solid var(--border); border-radius: .65rem;
+  box-shadow: 0 .65rem 2rem #07193333;
+}
+.node-menu strong, .node-menu small { padding: .3rem .65rem; overflow-wrap: anywhere }
+.node-menu button { display: flex; align-items: center; gap: .5rem; border: 0; text-align: left; font-size: .9rem }
+.node-menu button:hover:enabled, .node-menu button:focus-visible { background: var(--node) }
+.node-menu button:last-child { color: var(--alert); border-top: 1px solid var(--panel-border) }
+.editor .canvas { position: relative }
+.editor .react-flow__node.link-origin { outline: 3px solid var(--accent) }
+.editor .react-flow__node.link-target { outline: 3px dashed var(--signal); outline-offset: 3px; cursor: crosshair }
+.editor .react-flow__node.link-target:hover { outline-style: solid; background: var(--node) }
+.editor .link-disabled { opacity: .42; cursor: not-allowed }
+.link-prompt {
+  display: flex; align-items: center; justify-content: space-between; gap: .5rem;
+  background: var(--surface); border: 1px solid var(--signal); border-radius: .5rem;
+  font-size: .85rem; padding: .4rem .65rem; overflow-wrap: anywhere;
+}
+.link-prompt button { padding: .2rem .4rem }
+
+.guide section { padding-top: .8rem }
+.guide article { display: block; padding: 1rem 1.2rem }
+.guide .lesson-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem }
+.lesson-heading p, .guide li p { margin: .25rem 0 }
+.guide summary { cursor: pointer; color: var(--accent); font-weight: 600 }
+.guide article summary { margin-top: .7rem; font-size: .9rem }
+.guide-basics { margin-top: 1rem; padding: .8rem 1rem; background: var(--node); border-radius: .5rem }
+.guide ul { padding: 0; list-style: none }
+.guide li { display: flex; align-items: flex-start; gap: .8rem; border-top: 1px solid var(--panel-border); padding: .85rem 0 }
+.guide li svg { flex: none; margin-top: .15rem; color: var(--signal) }
+.guide h4 { margin: 0; color: var(--signal) }
+.guide h4 + p { margin: .35rem 0 }
+
+.editor .inspector { min-width: 0; grid-template-columns: minmax(0, 1fr) }
+.node-purpose summary { color: var(--accent); cursor: pointer; font-size: .88rem; font-weight: 600 }
+.node-field { position: relative; min-width: 0 }
+.node-field label { display: grid; grid-template-columns: minmax(0, 1fr) 1.65rem; min-height: 1.6rem; align-items: center }
+.node-field :is(input,select) { grid-column: 1/-1; min-width: 0 }
+.node-field .field-toggle {
+  position: absolute; top: 0; right: 0; width: 1.5rem; height: 1.5rem;
+  padding: 0; border-radius: 50%; color: var(--accent); font-weight: 650; font-size: .86rem;
+}
+.node-field .field-toggle[aria-expanded=true] { color: var(--on-primary); background: var(--primary) }
+.field-help { margin-top: .5rem; padding: .75rem; background: var(--surface); border-left: 3px solid var(--signal); border-radius: .3rem }
+.node-purpose p, .field-help p { margin: .45rem 0; font-size: .85rem; overflow-wrap: anywhere }
+.field-help p:first-child { margin-top: 0 }
+.field-help small { display: block; color: var(--muted) }
