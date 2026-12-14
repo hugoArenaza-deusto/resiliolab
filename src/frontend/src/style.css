@@ -339,3 +339,55 @@ main:has(.live) .sidebar { margin-top: 1rem; font-size: .9rem }
 @media (max-width: 600px) {
   .compare-rows .heading { display: grid; gap: .35rem }
 }
+
+/* Comparison tutor: a chat panel beside the results, like the live inspector. */
+.tutor-open { display: inline-flex; align-items: center; gap: .45rem }
+main:has(.comparison.with-tutor) { padding-right: calc(min(25rem, 40vw - 1.5rem) + 2rem) }
+.comparison .heading { margin-bottom: .9rem }
+.comparison-tutor[hidden] { display: none }
+.comparison-tutor {
+  position: fixed; z-index: 20; top: 1rem; right: 1rem; bottom: 1rem; width: min(25rem, calc(40vw - 1.5rem));
+  margin: 0; padding: 0; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--panel-border); border-radius: .7rem;
+  box-shadow: 0 .6rem 2rem rgb(0 0 0 / .14);
+}
+.tutor-head { display: flex; align-items: center; gap: .7rem; padding: .85rem 1rem; border-bottom: 1px solid var(--panel-border) }
+.tutor-head h2 { margin: 0; font-size: 1rem }
+.tutor-head small { font-size: .8rem }
+.tutor-avatar { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; flex: none; border-radius: 50%; background: var(--node); color: var(--accent) }
+.tutor-close { margin-left: auto; border: 0; padding: .3rem .55rem; background: transparent }
+.tutor-scope { padding: .5rem 1rem; border-bottom: 1px solid var(--panel-border); font-size: .85rem; color: var(--muted) }
+.tutor-scope summary { cursor: pointer }
+.tutor-scope p { margin: .35rem 0 }
+.tutor-thread { flex: 1; overflow: auto; overscroll-behavior: contain; padding: 1rem; display: grid; align-content: start; gap: .9rem; background: var(--page) }
+.tutor-empty { color: var(--muted); font-size: .92rem; margin: 0 }
+.tutor-turn { display: grid; gap: .5rem }
+.bubble { margin: 0; padding: .65rem .85rem; border-radius: .9rem; max-width: 88%; font-size: .93rem; overflow-wrap: anywhere }
+.bubble.user { justify-self: end; background: var(--primary); color: var(--on-primary); border-bottom-right-radius: .25rem; white-space: pre-wrap }
+.bubble.tutor { justify-self: start; background: var(--surface); border: 1px solid var(--panel-border); border-bottom-left-radius: .25rem }
+.bubble.tutor > p { margin: .5rem 0; white-space: pre-wrap }
+.bubble.tutor > small { display: block; font-size: .78rem }
+.tutor-tag { display: inline-block; font-size: .75rem; color: var(--muted); border: 1px solid var(--border); border-radius: 1rem; padding: .05rem .55rem; margin-bottom: .35rem }
+.tutor-facts { font-size: .85rem; border-bottom: 1px dashed var(--panel-border); padding-bottom: .35rem }
+.tutor-facts summary { cursor: pointer; font-weight: 600; color: var(--muted) }
+.tutor-facts ul { margin: .4rem 0 0; padding-left: 1.1rem; display: grid; gap: .3rem }
+.verdict { display: inline-block; margin: 0 .2rem; padding: 0 .45rem; border-radius: 1rem; font-size: .72rem; font-weight: 650; color: var(--on-primary) }
+.verdict[data-verdict=better] { background: var(--signal) }
+.verdict[data-verdict=worse] { background: var(--alert) }
+[data-theme=dark] .verdict { color: var(--page) }
+.tutor-sources { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .5rem }
+.tutor-sources span { font-size: .72rem; padding: .1rem .5rem; border-radius: 1rem; background: var(--node); color: var(--accent); cursor: help }
+.thinking span { display: inline-block; animation: tutor-dots 1.2s steps(4, end) infinite; overflow: hidden; vertical-align: bottom; width: 1.1em }
+.thinking small { display: block; font-size: .78rem; color: var(--muted) }
+@keyframes tutor-dots { from { width: 0 } to { width: 1.1em } }
+.tutor-compose { margin: 0; padding: .75rem 1rem; gap: .55rem; border-top: 1px solid var(--panel-border); background: var(--surface) }
+.tutor-compose label { font-size: .8rem; color: var(--muted) }
+.tutor-compose textarea { font: inherit; width: 100%; box-sizing: border-box; resize: none; border: 1px solid var(--input-border); border-radius: .4rem; padding: .5rem .7rem; background: var(--surface); color: inherit }
+.tutor-suggestions { display: flex; flex-wrap: wrap; gap: .35rem }
+.tutor-suggestions button { font-size: .8rem; padding: .3rem .65rem; border-radius: 1rem; text-align: left }
+.tutor-buttons { display: flex; justify-content: flex-end; gap: .5rem }
+@media (prefers-reduced-motion: reduce) { .thinking span { animation: none } }
+@media (max-width: 760px) {
+  main:has(.comparison.with-tutor) { padding-right: clamp(1rem,4vw,3rem) }
+  .comparison-tutor { inset: 0; width: auto; border-radius: 0; border: 0 }
+}

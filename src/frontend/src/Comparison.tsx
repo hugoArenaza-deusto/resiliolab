@@ -1,5 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ComparisonTutor } from './ComparisonTutor';
 import { HistoryChart } from './HistoryChart';
+import { Icon } from './Icons';
 import { kinds } from './editorStore';
 import { fields } from './NodeField';
 import { describe, outcome, samplesFor, seconds, type Result } from './experimentData';
@@ -66,6 +68,8 @@ export function Comparison({runs, back}: {runs: Result[]; back: () => void}) {
   const [reference, select] = useState(0);
   const [common, limit] = useState(false);
   const [metric, choose] = useState<'throughput' | 'p95Ms'>('throughput');
+  const [tutor, setTutor] = useState(false);
+  const closeTutor = useCallback(() => setTutor(false), []);
   useEffect(() => { window.scrollTo(0, 0); }, []);
   const full = useMemo(() => runs.map(samplesFor), [runs]);
   const ends = full.map(samples => samples.at(-1)!.simulationTime);
@@ -88,9 +92,11 @@ export function Comparison({runs, back}: {runs: Result[]; back: () => void}) {
   const differentLoad = rows.some(row => row.counts.generated !== rows[reference].counts.generated);
   const real = runs.some(run => run.initialSnapshot.topology.nodes.some(n => n.apiMode === 'OPEN_METEO'));
 
-  return <section className="workspace comparison">
+  return <section className={'workspace comparison' + (tutor ? ' with-tutor' : '')}>
     <button onClick={back}>← Cambiar selección</button>
-    <h1>Resultados de la comparación</h1>
+    <div className="heading"><h1>Resultados de la comparación</h1>
+      <button className="primary tutor-open" aria-expanded={tutor} onClick={() => setTutor(!tutor)}>
+        <Icon name="tutor"/>{tutor ? 'Ocultar tutor' : 'Preguntar al tutor'}</button></div>
     <div className="compare-controls">
       <label>Experimento de referencia
         <select value={reference} onChange={e => select(Number(e.target.value))}>
@@ -104,6 +110,8 @@ export function Comparison({runs, back}: {runs: Result[]; back: () => void}) {
         </select>
       </label>}
     </div>
+    <ComparisonTutor key={JSON.stringify([runs.map(r => r.id), reference, common])}
+      runs={runs} reference={reference} common={common} open={tutor} onClose={closeTutor}/>
     <h2>¿Qué parte de la demanda se atendió?</h2>
     <p>El porcentaje indica cuántas solicitudes se completaron de todas las generadas. Pasar del 80 % al 85 % supone ganar 5 puntos porcentuales.</p>
     {unequal && <p className="compare-tip">{common ? 'Todas las series se cortan en la última muestra común. Las solicitudes en curso aún podían terminar después.' :

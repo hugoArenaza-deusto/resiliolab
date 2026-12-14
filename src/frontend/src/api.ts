@@ -1,6 +1,6 @@
-export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
+export async function api<T>(path: string, method = 'GET', data?: unknown, signal?: AbortSignal): Promise<T> {
   const response = await fetch('/api' + path, {
-    method,
+    method, signal,
     credentials: 'same-origin',
     headers: {
       'X-ResilioLab': 'spa',

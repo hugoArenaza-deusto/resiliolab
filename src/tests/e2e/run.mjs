@@ -319,7 +319,20 @@ try {
       const sample = result.metrics.find(m => m.simulationTime === shared).metrics;
       assert.match(await page.locator('.compare-rows article').nth(i).innerText(), new RegExp(sample.completed + ' de ' + sample.generated + ' completadas'));
     }
+    const tutor = page.locator('.comparison-tutor');
+    await page.getByRole('button', {name:'Preguntar al tutor'}).click();
+    await tutor.getByRole('button', {name:/Qué diferencias/}).click();
+    await tutor.getByText('Sin modelo · resumen local').waitFor();
+    await tutor.locator('.tutor-facts summary').first().click();
+    assert.match(await tutor.innerText(), /E1 · referencia/);
+    await tutor.getByLabel('Tu pregunta').fill('¿Dónde hubo más fallos?');
+    await tutor.getByRole('button', {name:'Enviar', exact:true}).click();
+    await tutor.locator('.tutor-turn').nth(1).waitFor();
     await period.selectOption('full');
+    assert.equal(await tutor.locator('.tutor-turn').count(), 0);
+    await a.request('POST', '/experiments/explain', {experimentIds:[saved.id, saved.id],
+      referenceId:saved.id, period:'full', question:'¿Qué ocurre?'}, 422);
+    console.log('IA-03 · preguntas, respuesta sin modelo, selección inválida y cambio de periodo');
     console.log('UI-22 · comparación de dos experimentos en el mismo intervalo');
     console.log('T20 · eventos, métricas y resultado persistidos tras reinicio');
     console.log('T03 · original y clon persisten tras reiniciar PostgreSQL y FastAPI');
@@ -508,6 +521,10 @@ try {
     for (const suffix of ['', '/events', '/metrics', '/replay']) {
       await b.request('GET', path + suffix, undefined, 404);
     }
+    const ask = {experimentIds:[one.experimentId, randomUUID()], referenceId:one.experimentId,
+      period:'full', question:'¿Qué ocurre?'};
+    await b.request('POST', '/experiments/explain', ask, 404);
+    await a.request('POST', '/experiments/explain', ask, 409);
     await b.request('DELETE', path, undefined, 404);
     await b.request('GET', '/experiments/compare?a=' + one.experimentId + '&b=' + randomUUID(), undefined, 404);
     await a.request('GET', path + '/replay', undefined, 409);
@@ -551,6 +568,7 @@ try {
     await a.request('GET', '/auth/me', undefined, 401, {
       Cookie: cookie.name + '=' + cookie.value
     });
+    await a.request('POST', '/experiments/explain', ask, 401);
     console.log('M2/M3 · navegador, comandos, idempotencia, dos cuentas, REST/WS y revocación');
   }
 } finally {

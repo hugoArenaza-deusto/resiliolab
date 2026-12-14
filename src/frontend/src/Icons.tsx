@@ -12,7 +12,8 @@ const paths = {
   service: 'M4 4h16v6H4z M4 14h16v6H4z M7 7h1 M7 17h1',
   database: 'M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0 M4 6v12c0 4 16 4 16 0V6 M4 12c0 4 16 4 16 0',
   cache: 'M13 2L5 14h6l-1 8 9-13h-7z',
-  external: 'M13 4h7v7 M20 4l-9 9 M9 6H4v14h14v-5'
+  external: 'M13 4h7v7 M20 4l-9 9 M9 6H4v14h14v-5',
+  tutor: 'M4 5h16v11H10l-5 4v-4H4z M8 9h8 M8 12h5'
 };
 export function Icon({name}: {name: keyof typeof paths}) {
   return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>;
