@@ -39,3 +39,5 @@ La guía de arquitecturas ofrece tres escenarios de aprendizaje. El inspector pe
 2026-12-14T18:04:38+01:00 · UI-20 verificada en Chromium. Guardado manual tras finalizar, confirmación y nueva ejecución. Revisión de Hugo en docs/validacion-e2e.md.
 
 2026-12-14T18:12:35+01:00 · UI-21 verificada en Chromium. Reproducción guiada desde Mis experimentos. Pendiente la revisión didáctica de Hugo con docs/validacion-e2e.md.
+
+2026-12-14T18:24:43+01:00 · UI-22 verificada en Chromium. Comparación de ejecuciones con referencia editable y periodo común. Revisión didáctica pendiente en docs/validacion-e2e.md.

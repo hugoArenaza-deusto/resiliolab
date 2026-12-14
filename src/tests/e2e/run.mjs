@@ -183,6 +183,32 @@ async function validateArchitectures(client) {
       assert.equal(repeated.experimentId, stopped.id);
       console.log('UI-20 · guardado tras completar y finalizar, replay y reintento sin duplicados');
     }
+    if (name.startsWith('Comercio')) {
+      await page.getByRole('button', {name:'Guardar experimento', exact:true}).click();
+      await page.getByRole('button', {name:'Experimento guardado'}).waitFor();
+      await page.getByRole('button', {name:'Comparar laboratorios'}).click();
+      const picker = page.locator('.comparison-picker');
+      await picker.getByRole('checkbox').nth(2).waitFor();
+      for (const box of await picker.getByRole('checkbox').all()) await box.check();
+      await page.getByRole('button', {name:'Comparar', exact:true}).click();
+      await page.locator('.compare-rows article').nth(2).waitFor();
+      assert.equal(await page.locator('.compare-rows article').count(), 3);
+      await page.getByLabel('Experimento de referencia').selectOption('2');
+      assert.match(await page.locator('.reference h3').innerText(), /^3 ·/);
+      await page.getByRole('button', {name:'Tiempo de respuesta'}).click();
+      await page.getByRole('img', {name:'Latencia p95 en milisegundos'}).waitFor();
+      await page.locator('.compare-changes summary').first().click();
+      await page.setViewportSize({width:390,height:844});
+      await page.waitForFunction(() => {
+        const chart = document.querySelector('.comparison canvas');
+        return chart && chart.clientWidth <= chart.parentElement.parentElement.clientWidth;
+      });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.getByRole('button', {name:'Cambiar selección'}).click();
+      assert.equal(await picker.locator('input:checked').count(), 3);
+      await page.setViewportSize({width:1440,height:900});
+      console.log('UI-22 · tres experimentos, cambio de referencia, latencia, selección y móvil');
+    }
     console.log('UI-12 ·', name, '·', snapshot.payload.metrics.completed, 'completadas');
   }
   assert.equal(helpCounts.size, 0);
@@ -286,6 +312,15 @@ try {
     for (const id of [originalSaved.id, saved.id]) await page.locator('input[value="' + id + '"]').check();
     await page.getByRole('button', {name:'Comparar', exact:true}).click();
     await page.getByRole('heading', {name:'Resultados de la comparación'}).waitFor();
+    const period = page.getByLabel('Periodo que se compara');
+    await period.selectOption('common');
+    const shared = Math.min(originalReplay.metrics.at(-1).simulationTime, replay.metrics.at(-1).simulationTime);
+    for (const [i, result] of [originalReplay, replay].entries()) {
+      const sample = result.metrics.find(m => m.simulationTime === shared).metrics;
+      assert.match(await page.locator('.compare-rows article').nth(i).innerText(), new RegExp(sample.completed + ' de ' + sample.generated + ' completadas'));
+    }
+    await period.selectOption('full');
+    console.log('UI-22 · comparación de dos experimentos en el mismo intervalo');
     console.log('T20 · eventos, métricas y resultado persistidos tras reinicio');
     console.log('T03 · original y clon persisten tras reiniciar PostgreSQL y FastAPI');
   } else {

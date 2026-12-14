@@ -26,7 +26,7 @@ export function HistoryChart({runs, metric, time}: {time?: number; runs: Series[
       yAxis: {type: 'value', name: metric === 'throughput' ? 'Completadas/s' : 'p95 (ms)'},
       series: runs.map((run, i) => ({
         name: (runs.length > 1 ? (i + 1) + ' · ' : '') + run.name,
-        type: 'line', showSymbol: runs.length === 1 && (metric === 'p95Ms' || run.metrics.length === 1), symbolSize: 4, data: run.metrics.map(s => [s.simulationTime, s.metrics[metric]])
+        type: 'line', showSymbol: metric === 'p95Ms' || run.metrics.length === 1, symbolSize: 4, data: run.metrics.map(s => [s.simulationTime, s.metrics[metric]])
       }))
     });
     const resize = new ResizeObserver(() => chart.resize());

@@ -1,57 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { HistoryChart } from './HistoryChart';
-import type { Metrics } from './Live';
-import type { Scenario } from './editorStore';
-
-type Sample = {simulationTime: number; metrics: Metrics};
-type Event = {sequence: number; simulationTime: number; type: string;
-  payload: {command?: string; parameters?: Record<string, unknown>; scheduled?: boolean; status?: string}};
-export type Result = {id: string; name: string; seed: number; savedAt: string; finishReason: string;
-  initialSnapshot: Scenario; summary: Metrics; metrics: Sample[]; events: Event[];
-  observations?: {observedAt: string; responseTimeMs: number; httpStatus: number; cached: boolean}[]};
-
-const reasons = [
-  ['rateLimited', 'bloqueadas en la entrada por el límite de tráfico o la protección del proveedor'],
-  ['queueRejected', 'rechazadas porque la cola estaba llena'],
-  ['timedOut', 'sin respuesta dentro del plazo de 3 segundos'],
-  ['componentFailed', 'fallidas por un problema en un componente'],
-  ['circuitOpen', 'bloqueadas por el circuito de protección de una dependencia']
-] as const;
-
-const interventions: Record<string, [string, string]> = {
-  TRAFFIC_SPIKE: ['Comenzó el pico de tráfico', 'Terminó el pico de tráfico'],
-  ABUSIVE_TRAFFIC: ['Comenzó el tráfico abusivo', 'Terminó el tráfico abusivo'],
-  COMPONENT_FAILURE: ['Caída del nodo', 'Recuperación del nodo'],
-  DEPENDENCY_DEGRADATION: ['Se añadió retraso', 'Se retiró el retraso'],
-  RATE_LIMIT: ['Se limitó la entrada de peticiones', 'Se retiró el límite de entrada'],
-  CIRCUIT_BREAKER: ['Se activó la protección ante fallos', 'Se desactivó la protección ante fallos'],
-  CACHING: ['Se activó la caché', 'Se desactivó la caché'],
-  SCALING: ['Se añadió una réplica', 'Se retiró una réplica']
-};
-
-function describe(event: Event, scenario: Scenario) {
-  const {command, parameters: p, scheduled, status} = event.payload;
-  const target = scenario.topology.nodes.find(n => n.id === p?.nodeId);
-  const action = interventions[String(p?.crisis ?? p?.defense)];
-  if (event.type === 'COMMAND_REJECTED') return 'La orden no se pudo aplicar';
-  if (action) return action[p?.enabled ? 0 : 1] + (target ? ' · ' + target.label : '') + (scheduled ? ' (programado)' : '');
-  const labels: Record<string, string> = {
-    PAUSE: 'Pausa', RESUME: 'Se reanudó la simulación', STOP: 'Fin manual', STEP: 'Avance de un evento',
-    SPEED: 'Velocidad de simulación ×' + p?.speed, OPEN_METEO: 'Respuesta de Open-Meteo',
-    RUNNING: 'Inicio de la simulación', COMPLETED: 'Fin del tiempo previsto', STOPPED: 'Simulación detenida'
-  };
-  return labels[command ?? status ?? ''] ?? 'Cambio de estado';
-}
-
-const seconds = (t: number) => t.toLocaleString('es-ES', {maximumFractionDigits: 2}) + ' s';
+import { describe, outcome, samplesFor, seconds, type Result } from './experimentData';
 
 export function Replay({run, back}: {run: Result; back: () => void}) {
-  const series = useMemo(() => {
-    const end = Math.max(run.events.at(-1)?.simulationTime ?? 0, run.metrics.at(-1)?.simulationTime ?? 0);
-    // A manual stop can fall between samples. At an equal timestamp the final result takes precedence.
-    return [{name: run.name, metrics: [...run.metrics.filter(s => s.simulationTime < end),
-      {simulationTime: end, metrics: run.summary}]}];
-  }, [run]);
+  const series = useMemo(() => [{name: run.name, metrics: samplesFor(run)}], [run]);
   const samples = series[0].metrics;
   const last = samples.length - 1;
   const [index, setIndex] = useState(last);
@@ -68,9 +20,7 @@ export function Replay({run, back}: {run: Result; back: () => void}) {
   function seek(i: number) { play(false); setIndex(i); }
 
   const total = run.summary;
-  const losses = reasons.filter(([key]) => total[key] > 0).sort(([a],[b]) => total[b] - total[a]);
-  const lost = losses.reduce((sum, [key]) => sum + total[key], 0);
-  const pending = total.generated - total.completed - lost;
+  const {losses, lost, pending} = outcome(total);
   const peak = samples.reduce((best, s, i) => s.metrics.queueLength > samples[best].metrics.queueLength ? i : best, 0);
   const peakQueue = samples[peak].metrics.queueLength;
   const nodes = run.initialSnapshot.topology.nodes.filter(n => m.nodes?.[n.id]);

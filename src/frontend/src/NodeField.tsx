@@ -10,7 +10,7 @@ export const nodePurpose: Record<Kind, string> = {
   external: 'Representa un proveedor. Simula una pasarela de pago o elige Open-Meteo para hacer una consulta real cuando llegue una petición.'
 };
 
-const fields = {
+export const fields = {
   pattern: {
     title: 'Patrón de generación',
     meaning: 'Aleatorio reparte las llegadas con una media. Periódico emite al inicio y después a intervalos fijos.',

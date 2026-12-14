@@ -304,3 +304,38 @@ main:has(.live) .sidebar { margin-top: 1rem; font-size: .9rem }
   .playback td { display: flex; justify-content: space-between; gap: .6rem; border: 0; padding: .25rem .55rem }
   .playback td::before { content: attr(data-label); color: var(--muted) }
 }
+
+/* Compare saved runs */
+.comparison-picker { min-width: 0; justify-items: stretch }
+.comparison-picker label { padding: .8rem; border: 1px solid var(--panel-border); border-radius: .45rem; cursor: pointer; overflow-wrap: anywhere }
+.comparison-picker label:has(:checked) { background: var(--node); border-color: var(--accent) }
+.comparison-picker label span { flex: 1 }
+.comparison-picker label small { display: block }
+.comparison-picker label b { color: var(--accent); font-size: .85rem }
+.comparison-picker button { justify-self: start }
+.comparison { overflow-wrap: anywhere; font-variant-numeric: tabular-nums }
+.comparison h2 { margin: 1.6rem 0 .45rem }
+.comparison p { margin: .55rem 0 }
+.compare-controls { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap: .75rem }
+.compare-controls label, .compare-controls select { min-width: 0; width: 100% }
+.compare-tip { background: var(--node); border-radius: .45rem; padding: .8rem 1rem }
+.compare-rows { display: grid; gap: .8rem; margin-top: 1rem }
+.compare-rows article { display: block; min-width: 0; margin: 0 }
+.compare-rows article.reference { border-left-color: var(--accent) }
+.compare-rows h3 { margin: 0; font-size: 1rem; flex: 1 1 13rem }
+.compare-rows strong { font-size: 1.35rem }
+.compare-rows .distribution { height: .55rem; background: var(--border) }
+.compare-rows .breakdown { margin: .5rem 0 }
+.comparison summary { cursor: pointer; color: var(--accent); padding-top: .55rem }
+.compare-changes { border-bottom: 1px solid var(--border); padding-bottom: .6rem }
+.comparison figcaption { font: inherit; margin-bottom: 1rem; color: var(--muted) }
+@media (max-width: 600px) {
+  .comparison-picker { padding: .55rem }
+  .comparison-picker label { flex-wrap: wrap }
+  .comparison-picker label b { flex-basis: 100% }
+  .comparison .breakdown { display: grid }
+}
+.comparison figure [role=img] { min-width: 0; overflow: hidden }
+@media (max-width: 600px) {
+  .compare-rows .heading { display: grid; gap: .35rem }
+}
