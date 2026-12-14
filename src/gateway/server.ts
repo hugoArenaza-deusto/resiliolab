@@ -2,7 +2,8 @@ import Fastify from 'fastify';
 import { authLimiter, requiresSession, sessionCookie, validWrite } from './access.ts';
 import proxy from '@fastify/http-proxy';
 import { mountHub } from './hub.ts';
-const backend = 'http://simulation:8000';
+const backend = process.env.SIMULATION_URL ?? 'http://simulation:8000';
+const frontend = process.env.FRONTEND_URL ?? 'http://frontend:80';
 const origin = process.env.PUBLIC_ORIGIN ?? 'http://localhost:8080';
 const gateway = Fastify({
   logger: true,
@@ -42,7 +43,7 @@ await gateway.register(proxy, {
   proxyPayloads: false
 });
 await gateway.register(proxy, {
-  upstream: 'http://frontend:80',
+  upstream: frontend,
   prefix: '/',
   httpMethods: ['GET', 'HEAD']
 });

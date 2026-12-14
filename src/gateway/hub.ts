@@ -98,6 +98,7 @@ export async function mountHub(app: FastifyInstance, backend: string, origin: st
     });
   });
   function publish(frame: Frame) {
+    let message: string | undefined;
     for (const [socket, client] of clients) {
       if (!client.subscriptions.has(frame.simulationId)) continue;
       if (client.expires <= Date.now()) {
@@ -108,7 +109,7 @@ export async function mountHub(app: FastifyInstance, backend: string, origin: st
         socket.close(1013);
         continue;
       }
-      if (socket.readyState === 1) socket.send(JSON.stringify(frame));
+      if (socket.readyState === 1) socket.send((message ??= JSON.stringify(frame)));
     }
   }
   const recheck = setInterval(() => {
@@ -125,7 +126,8 @@ export async function mountHub(app: FastifyInstance, backend: string, origin: st
   }, 10000);
   app.addHook('onResponse', async (req, reply) => {
     if (req.url.split('?')[0] === '/api/auth/logout' && reply.statusCode < 300) {
-      for (const [socket, client] of clients) if (client.cookie === sessionCookie(req.headers.cookie)) {
+      const cookie = sessionCookie(req.headers.cookie);
+      for (const [socket, client] of clients) if (client.cookie === cookie) {
         clients.delete(socket);
         socket.close(1008);
       }
