@@ -45,3 +45,5 @@ La guía de arquitecturas ofrece tres escenarios de aprendizaje. El inspector pe
 2026-12-14T19:10:11+01:00 · Relevo de planificación en [docs/relevo-asistente.md](docs/relevo-asistente.md). IA-01 a IA-03 son propuestas pendientes. Incluye la comparación de worktrees y la incidencia móvil pendiente de reproducir.
 
 2026-12-14T19:29:36+01:00 · [Plan final de IA](docs/plan-rag.md). Tutor local solo para comparativas con Ollama, ChromaDB y resumen sin modelo. Sustituye el alcance de IA del relevo anterior.
+
+2026-12-14T19:41:34+01:00 · IA-01 a IA-03 en TESTING. Tutor de comparativas con resumen local, veredicto mejora/empeora calculado en el servidor y RAG opcional con Ollama. Aceptación en test-results/acceptance-20261214T193858-hFG01L.log. Revisión de Hugo pendiente.

@@ -55,3 +55,7 @@ Para desarrollar en un entorno local con Node 22.18+ y Python 3.12, instala las 
 La [guía de demostración](docs/demo.md) detalla el recorrido A/B, el fallback meteorológico y la copia y restauración en una base independiente.
 
 [Instalación desde src](src/README.md) · [Checklist de validación manual](docs/validacion-e2e.md)
+
+## Tutor de comparativas
+
+En **Comparar laboratorios** puedes preguntar por las diferencias entre dos o más experimentos. ResilioLab calcula las cifras en el servidor. El perfil opcional de Docker Compose `ai` añade un tutor local con Ollama y recuperación de fichas en ChromaDB. Consulta la [instalación y prueba del tutor](src/README.md#tutor-opcional-de-comparar-laboratorios).
