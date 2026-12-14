@@ -1,4 +1,5 @@
 import unittest
+
 from policies import TokenBucket
 
 
@@ -23,8 +24,11 @@ class TokenBucketTest(unittest.TestCase):
 class KeyCacheTest(unittest.TestCase):
     def test_same_keys_different_evictions(self):
         from policies import KeyCache
-        for policy, expected in [("LRU", [False, False, True, False, True]),
-                                 ("FIFO", [False, False, True, False, False])]:
+
+        for policy, expected in [
+            ("LRU", [False, False, True, False, True]),
+            ("FIFO", [False, False, True, False, False]),
+        ]:
             with self.subTest(policy=policy):
                 cache = KeyCache(2, policy)
                 hits = []

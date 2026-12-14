@@ -1,10 +1,24 @@
 """Causal model for the first live slice. No network or wall-clock I/O."""
+
 from collections import Counter, defaultdict, deque
 from math import ceil
 from random import Random
 
 import simpy
+
 from policies import CircuitBreaker, KeyCache, TokenBucket
+
+TOTALS = (
+    "generated",
+    "admitted",
+    "completed",
+    "rateLimited",
+    "queueRejected",
+    "timedOut",
+    "componentFailed",
+    "circuitOpen",
+    "abusiveGenerated",
+)
 
 
 class Model:
@@ -40,7 +54,9 @@ class Model:
         self.draining = defaultdict(list)
         for i, node in enumerate(self.nodes.values()):
             if node["kind"] == "cache":
-                self.caches[node["id"]] = KeyCache(node.get("cacheCapacity", 8), node.get("cachePolicy", "LRU"))
+                self.caches[node["id"]] = KeyCache(
+                    node.get("cacheCapacity", 8), node.get("cachePolicy", "LRU")
+                )
             if node["kind"] == "generator":
                 self.env.process(self.generate(node, Random(seed + i)))
                 self.env.process(self.generate_abuse(node, Random(seed + i + 100000)))
@@ -149,8 +165,9 @@ class Model:
                 outcome = "rateLimited"
             else:
                 self.counts["admitted"] += 1
-                outcome = yield from self.transfer(source, self.next_route(source), started + 3,
-                                                   payload["key"], payload["priority"])
+                outcome = yield from self.transfer(
+                    source, self.next_route(source), started + 3, payload["key"], payload["priority"]
+                )
             if self.packets:
                 self.packets.finish(number, outcome, self.env.now)
         finally:
@@ -206,7 +223,7 @@ class Model:
             result = {"error": "limited"}
         else:
             while not future.done() and self.env.now < deadline:
-                yield self.env.timeout(min(.02, deadline - self.env.now))
+                yield self.env.timeout(min(0.02, deadline - self.env.now))
             result = future.result() if future.done() else {"error": "timeout"}
         self.record_weather({"nodeId": node["id"], "city": node["city"], **result})
         if "error" in result:
@@ -246,8 +263,16 @@ class Model:
             if cache:
                 offset = len(self.weather_results.get(process, ()))
             if node["kind"] == "gateway":
-                return (yield from self.transfer(node_id, self.next_route(node_id), deadline, key, priority,
-                                              node.get("balancePolicy", "ROUND_ROBIN")))
+                return (
+                    yield from self.transfer(
+                        node_id,
+                        self.next_route(node_id),
+                        deadline,
+                        key,
+                        priority,
+                        node.get("balancePolicy", "ROUND_ROBIN"),
+                    )
+                )
             for target in self.targets[node_id]:
                 result = yield from self.transfer(node_id, target, deadline, key, priority)
                 if result != "completed":
@@ -260,30 +285,47 @@ class Model:
         while self.recent and self.recent[0][0] <= self.env.now - 1:
             self.recent.popleft()
 
+    def node_metrics(self, key, pool):
+        resources = pool + self.draining[key]
+        return {
+            "active": sum(r.count for r in resources),
+            "queued": sum(len(r.queue) for r in resources),
+            "kind": self.nodes[key]["kind"],
+            "down": key in self.down,
+            "degraded": key in self.degraded,
+            "cacheEnabled": key not in self.bypassed,
+            "draining": len(self.draining[key]),
+            "breaker": self.breakers[key].state if key in self.breakers else None,
+            "replicaAssignments": [self.counts[("assigned", r)] for r in pool],
+            "visits": self.counts[("visits", key)],
+            **(
+                {"hits": self.caches[key].hits, "misses": self.caches[key].misses}
+                if key in self.caches
+                else {}
+            ),
+        }
+
     def metrics(self):
         self.prune()
         latencies = sorted(ms for _, ms in self.recent)
         for target in self.draining:
             self.collect_drained(target)
-        totals = {k: self.counts[k] for k in
-                  ("generated", "admitted", "completed", "rateLimited", "queueRejected", "timedOut", "componentFailed", "circuitOpen", "abusiveGenerated")}
+        nodes = {key: self.node_metrics(key, pool) for key, pool in self.pools.items()}
         return {
-            **totals, "packetCount": self.packet_count, "weatherPacket": self.last_weather_packet, "source": "SIMULATED", "throughput": len(latencies),
+            **{name: self.counts[name] for name in TOTALS},
+            "packetCount": self.packet_count,
+            "weatherPacket": self.last_weather_packet,
+            "source": "SIMULATED",
+            "throughput": len(latencies),
             "avgMs": sum(latencies) / len(latencies) if latencies else None,
-            "p95Ms": latencies[ceil(.95 * len(latencies)) - 1] if latencies else None,
-            "queueLength": sum(len(r.queue) for key, pool in self.pools.items() for r in pool + self.draining[key]),
-            "abusiveTraffic": self.abusive, "spike": self.spike, "rateLimit": self.limited,
-            "traffic": {source: [target for target, at in targets.items() if at > self.env.now - 1]
-                        for source, targets in self.last_transfer.items()},
-            "nodes": {key: {"active": sum(r.count for r in pool + self.draining[key]),
-                            "queued": sum(len(r.queue) for r in pool + self.draining[key]),
-                            "kind": self.nodes[key]["kind"], "down": key in self.down,
-                            "degraded": key in self.degraded, "cacheEnabled": key not in self.bypassed,
-                            "draining": len(self.draining[key]),
-                            "breaker": self.breakers[key].state if key in self.breakers else None,
-                            "replicaAssignments": [self.counts[("assigned", r)] for r in pool],
-                            "visits": self.counts[("visits", key)],
-                            **({"hits": self.caches[key].hits, "misses": self.caches[key].misses}
-                               if key in self.caches else {})}
-                      for key, pool in self.pools.items()},
+            "p95Ms": latencies[ceil(0.95 * len(latencies)) - 1] if latencies else None,
+            "queueLength": sum(node["queued"] for node in nodes.values()),
+            "abusiveTraffic": self.abusive,
+            "spike": self.spike,
+            "rateLimit": self.limited,
+            "traffic": {
+                source: [target for target, at in targets.items() if at > self.env.now - 1]
+                for source, targets in self.last_transfer.items()
+            },
+            "nodes": nodes,
         }

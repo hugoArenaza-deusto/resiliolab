@@ -1,4 +1,5 @@
 """Public data contracts. All DES durations use simulated seconds."""
+
 from enum import Enum
 from graphlib import CycleError, TopologicalSorter
 from typing import Annotated, Literal
@@ -69,8 +70,12 @@ class Topology(Contract):
         allowed = {
             "generator": {"gateway": "route", "service": "route"},
             "gateway": {"service": "route"},
-            "service": {"database": "dependency", "external": "dependency",
-                        "service": "dependency", "cache": "lookup"},
+            "service": {
+                "database": "dependency",
+                "external": "dependency",
+                "service": "dependency",
+                "cache": "lookup",
+            },
             "cache": {"database": "dependency", "external": "dependency"},
         }
         order = TopologicalSorter()
@@ -110,7 +115,7 @@ class SpikeWindow(Contract):
 
 class Configuration(Contract):
     spikeWindow: SpikeWindow | None = None
-    seed: int = Field(default=2026, ge=0, le=2**31-1)
+    seed: int = Field(default=2026, ge=0, le=2**31 - 1)
     maxSimulationSeconds: int = Field(default=120, ge=1, le=600)
 
 
@@ -122,7 +127,7 @@ class Scenario(Contract):
 
 class CreateSimulation(Contract):
     scenarioId: UUID
-    seed: int | None = Field(default=None, ge=0, le=2**31-1)
+    seed: int | None = Field(default=None, ge=0, le=2**31 - 1)
     maxSimulationSeconds: int | None = Field(default=None, ge=1, le=600)
 
 
@@ -155,13 +160,20 @@ class Command(Contract):
     def validate_payload(self):
         data = self.payload
         if self.type == CommandType.SPEED:
-            if set(data) != {"speed"} or type(data["speed"]) not in (int, float) or data["speed"] not in (.01, .1, .5, 1, 2, 4):
+            if (
+                set(data) != {"speed"}
+                or type(data["speed"]) not in (int, float)
+                or data["speed"] not in (0.01, 0.1, 0.5, 1, 2, 4)
+            ):
                 raise ValueError("Velocidad admitida: 0.01, 0.1, 0.5, 1, 2 o 4")
         elif self.type in (CommandType.INJECT_CRISIS, CommandType.APPLY_DEFENSE):
             crisis = self.type == CommandType.INJECT_CRISIS
             key = "crisis" if crisis else "defense"
-            names = ({"TRAFFIC_SPIKE", "ABUSIVE_TRAFFIC", "COMPONENT_FAILURE", "DEPENDENCY_DEGRADATION"}
-                     if crisis else {"RATE_LIMIT", "SCALING", "CIRCUIT_BREAKER", "CACHING"})
+            names = (
+                {"TRAFFIC_SPIKE", "ABUSIVE_TRAFFIC", "COMPONENT_FAILURE", "DEPENDENCY_DEGRADATION"}
+                if crisis
+                else {"RATE_LIMIT", "SCALING", "CIRCUIT_BREAKER", "CACHING"}
+            )
             intervention = data.get(key)
             if not isinstance(intervention, str) or intervention not in names:
                 raise ValueError("Intervención desconocida")

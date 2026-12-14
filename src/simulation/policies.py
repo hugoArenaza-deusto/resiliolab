@@ -1,5 +1,6 @@
 """Bounded admission and cache policies used by the DES."""
-from collections import OrderedDict
+
+from collections import OrderedDict, deque
 
 
 class TokenBucket:
@@ -50,7 +51,6 @@ class CircuitBreaker:
     """One half-open probe after a simulated cooldown, with bounded history."""
 
     def __init__(self, minimum=3, window=5, threshold=0.6, cooldown=2):
-        from collections import deque
         self.history = deque(maxlen=window)
         self.minimum = minimum
         self.threshold = threshold
@@ -73,8 +73,9 @@ class CircuitBreaker:
             self.state = "CLOSED"
             self.history.clear()
             self.generation += 1
-        elif self.state == "HALF_OPEN" or (len(self.history) >= self.minimum and
-                sum(self.history) / len(self.history) >= self.threshold):
+        elif self.state == "HALF_OPEN" or (
+            len(self.history) >= self.minimum and sum(self.history) / len(self.history) >= self.threshold
+        ):
             self.state = "OPEN"
             self.opened = now
             self.generation += 1

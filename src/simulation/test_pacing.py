@@ -1,4 +1,5 @@
 """Control the wall clock and inspect which DES horizons the worker requests."""
+
 from queue import Queue
 from unittest import TestCase
 from unittest.mock import Mock, patch
@@ -17,9 +18,19 @@ class PacingTest(TestCase):
         model_module = Mock()
         model_module.Model.return_value.env = env
         model_module.Model.return_value.metrics.return_value = {}
-        script = iter([("PAUSE", {}), ("STEP", {}), ("SPEED", {"speed": 4}),
-                       ("RESUME", {}), ("PAUSE", {}), ("SPEED", {"speed": 2}),
-                       ("RESUME", {}), ("PAUSE", {}), ("STOP", {})])
+        script = iter(
+            [
+                ("PAUSE", {}),
+                ("STEP", {}),
+                ("SPEED", {"speed": 4}),
+                ("RESUME", {}),
+                ("PAUSE", {}),
+                ("SPEED", {"speed": 2}),
+                ("RESUME", {}),
+                ("PAUSE", {}),
+                ("STOP", {}),
+            ]
+        )
 
         def get_command(timeout):
             clock[0] += 1.0
@@ -27,8 +38,9 @@ class PacingTest(TestCase):
             return {"commandId": str(uuid4()), "type": action, "payload": payload}
 
         results = Queue()
-        with patch.dict("sys.modules", {"des": model_module}), patch(
-            "worker.time.monotonic", side_effect=lambda: clock[0]
+        with (
+            patch.dict("sys.modules", {"des": model_module}),
+            patch("worker.time.monotonic", side_effect=lambda: clock[0]),
         ):
             run_worker({}, 42, 60, Mock(get=get_command), results)
 
@@ -40,16 +52,25 @@ class PacingTest(TestCase):
 
     def test_scheduled_recovery_and_last_sample_at_horizon(self):
         from queue import Empty
+
         from fixture import weather_example
 
         frames = Queue()
         clock = iter([0, 3])
         with patch("worker.time.monotonic", side_effect=lambda: next(clock)):
-            run_worker(weather_example().topology.model_dump(), 42, 3,
-                       Mock(get=Mock(side_effect=Empty)), frames, {"start": 1, "end": 3})
+            run_worker(
+                weather_example().topology.model_dump(),
+                42,
+                3,
+                Mock(get=Mock(side_effect=Empty)),
+                frames,
+                {"start": 1, "end": 3},
+            )
         history = list(frames.queue)
-        self.assertEqual([(t, p["parameters"]["enabled"]) for _, t, p in history if p.get("scheduled")],
-                         [(1, True), (3, False)])
+        self.assertEqual(
+            [(t, p["parameters"]["enabled"]) for _, t, p in history if p.get("scheduled")],
+            [(1, True), (3, False)],
+        )
         self.assertEqual([t for _, t, p in history if p.get("sample")], [0, 1, 2, 3])
         self.assertEqual(history[-1][2]["status"], "COMPLETED")
         self.assertFalse(history[-1][2]["metrics"]["spike"])

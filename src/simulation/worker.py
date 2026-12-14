@@ -1,16 +1,20 @@
 """One private SimPy environment per process, paced independently of virtual time."""
+
 import time
-from queue import Empty
 from concurrent.futures import ThreadPoolExecutor
+from queue import Empty
+
 
 def run_worker(topology, seed, duration, commands, updates, spike_window=None, packet_path=None):
     from packets import PacketWriter
+
     packets = PacketWriter(packet_path) if packet_path else None
     real = any(node.get("apiMode") == "OPEN_METEO" for node in topology.get("nodes", []))
     try:
         with ThreadPoolExecutor(max_workers=1) as executor:
-            run_model(topology, seed, duration, commands, updates, spike_window, packets,
-                      executor if real else None)
+            run_model(
+                topology, seed, duration, commands, updates, spike_window, packets, executor if real else None
+            )
     finally:
         if packets:
             packets.close()
@@ -18,10 +22,12 @@ def run_worker(topology, seed, duration, commands, updates, spike_window=None, p
 
 def run_model(topology, seed, duration, commands, updates, spike_window, packets, executor):
     from des import Model
+
     next_call = 0
 
     def fetch_weather(city):
         from weather import live_observation
+
         nonlocal next_call
         now = time.monotonic()
         if now < next_call:
@@ -38,15 +44,20 @@ def run_model(topology, seed, duration, commands, updates, spike_window, packets
         if executor and model.observations:
             extra = {**(extra or {}), "observations": model.observations}
             model.observations = []
-        updates.put((kind, model.env.now, {
-            "status": status, "speed": speed, "metrics": model.metrics(), **(extra or {})
-        }))
+        updates.put(
+            (
+                kind,
+                model.env.now,
+                {"status": status, "speed": speed, "metrics": model.metrics(), **(extra or {})},
+            )
+        )
 
     def advance(target):
         if target > model.env.now:
             model.env.run(until=target)
 
     last_sample = -1
+
     def sample():
         nonlocal last_sample
         last_sample = model.env.now
@@ -79,7 +90,7 @@ def run_model(topology, seed, duration, commands, updates, spike_window, packets
     while status in ("RUNNING", "PAUSED"):
         before = time.monotonic()
         try:
-            command = commands.get(timeout=.04 if executor else .12)
+            command = commands.get(timeout=0.04 if executor else 0.12)
         except Empty:
             command = None
         if status == "RUNNING":
@@ -110,7 +121,9 @@ def run_model(topology, seed, duration, commands, updates, spike_window, packets
                 accepted = model.intervene(data)
             else:
                 accepted = False
-            emit("COMMAND_APPLIED" if accepted else "COMMAND_REJECTED",
-                 {"commandId": command["commandId"], "command": action, "parameters": data})
+            emit(
+                "COMMAND_APPLIED" if accepted else "COMMAND_REJECTED",
+                {"commandId": command["commandId"], "command": action, "parameters": data},
+            )
         elif status != "PAUSED":
             emit("metric_update" if status == "RUNNING" else "state")

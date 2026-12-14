@@ -1,13 +1,14 @@
 import asyncio
 import json
-import archive
 import os
 from contextlib import asynccontextmanager, suppress
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from starlette.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
+from starlette.concurrency import run_in_threadpool
+
+import archive
 from contracts import Command, CreateSimulation, Simulation
 from manager import Manager
 from packets import read_packet
@@ -37,17 +38,24 @@ def live_router(current_user, owned_scenario):
     async def create(body: CreateSimulation, user=Depends(current_user)):
         scenario = await run_in_threadpool(owned_scenario, user["id"], body.scenarioId)
         config = scenario["config"]
-        return manager.create(user["id"], scenario["topology"],
-                              body.seed if body.seed is not None else config["seed"],
-                              body.maxSimulationSeconds or config["maxSimulationSeconds"],
-                              str(body.scenarioId), scenario["name"], spike_window=config.get("spikeWindow"))
+        return manager.create(
+            user["id"],
+            scenario["topology"],
+            body.seed if body.seed is not None else config["seed"],
+            body.maxSimulationSeconds or config["maxSimulationSeconds"],
+            str(body.scenarioId),
+            scenario["name"],
+            spike_window=config.get("spikeWindow"),
+        )
 
     @router.get("/api/simulations/{run_id}", response_model=Snapshot)
     @router.get("/api/simulations/{run_id}/snapshot", response_model=Snapshot)
     async def read(run_id: UUID, user=Depends(current_user)):
         return manager.own(user["id"], run_id).snapshot()
 
-    @router.get("/api/simulations/{run_id}/packets/{number}", response_model=Packet, response_model_exclude_none=True)
+    @router.get(
+        "/api/simulations/{run_id}/packets/{number}", response_model=Packet, response_model_exclude_none=True
+    )
     async def packet(run_id: UUID, number: int, user=Depends(current_user)):
         run = manager.own(user["id"], run_id)
         count = run.payload.get("metrics", {}).get("packetCount", 0)
@@ -73,12 +81,15 @@ def live_router(current_user, owned_scenario):
                 while not await request.is_disconnected():
                     try:
                         message = await asyncio.wait_for(channel.get(), timeout=10)
-                    except asyncio.TimeoutError:
+                    except TimeoutError:
                         yield ": keepalive\n\n"
                         continue
                     yield f"data: {json.dumps(message)}\n\n"
             finally:
                 manager.subscribers.discard(channel)
-        return StreamingResponse(events(), media_type="text/event-stream",
-                                 headers={"Cache-Control": "no-store"})
+
+        return StreamingResponse(
+            events(), media_type="text/event-stream", headers={"Cache-Control": "no-store"}
+        )
+
     return router

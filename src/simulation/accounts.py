@@ -5,13 +5,13 @@ from functools import lru_cache
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.security import APIKeyCookie
 from pydantic import Field, SecretStr, field_validator
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from contracts import Contract
 from database import database
-from fastapi.security import APIKeyCookie
 from responses import Account, Session
 
 router = APIRouter(prefix="/api/auth")
@@ -37,6 +37,7 @@ class Credentials(Contract):
 @lru_cache
 def hasher():
     from argon2 import PasswordHasher, Type
+
     return PasswordHasher(type=Type.ID)
 
 
@@ -55,22 +56,32 @@ def session_info(request: Request, touch=True):
         raise HTTPException(401, "Sesión requerida")
     key = {"token": digest(token)}
     with database().begin() as db:
-        row = db.execute(text("""
+        row = (
+            db.execute(
+                text("""
             SELECT a.id, a.email, s.expires_at,
                    LEAST(s.expires_at, s.last_seen_at + interval '30 minutes') AS idle_until
             FROM lab.user_session s JOIN lab.account a ON a.id = s.user_id
             WHERE s.token_hash=:token AND s.revoked_at IS NULL AND s.expires_at>now()
               AND s.last_seen_at > now() - interval '30 minutes'
             FOR UPDATE OF s
-        """), key).mappings().first()
+        """),
+                key,
+            )
+            .mappings()
+            .first()
+        )
         if not row:
             raise HTTPException(401, "Sesión caducada o revocada")
         expires = row["idle_until"]
         if touch:
-            expires = db.execute(text("""
+            expires = db.execute(
+                text("""
                 UPDATE lab.user_session SET last_seen_at=now() WHERE token_hash=:token
                 RETURNING LEAST(expires_at, now()+interval '30 minutes')
-            """), key).scalar_one()
+            """),
+                key,
+            ).scalar_one()
         return {"id": str(row["id"]), "email": row["email"], "expiresAt": expires.isoformat()}
 
 
@@ -80,12 +91,16 @@ def current_user(request: Request, _token=Depends(session_cookie)):
 
 def begin_session(db, response, user_id, email):
     token = secrets.token_urlsafe(32)
-    db.execute(text("""
+    db.execute(
+        text("""
         INSERT INTO lab.user_session(token_hash,user_id,expires_at)
         VALUES (:token,:user,now()+interval '8 hours')
-    """), {"token": digest(token), "user": user_id})
-    response.set_cookie(COOKIE, token, max_age=8*3600, path="/", httponly=True,
-                        secure=SECURE, samesite="strict")
+    """),
+        {"token": digest(token), "user": user_id},
+    )
+    response.set_cookie(
+        COOKIE, token, max_age=8 * 3600, path="/", httponly=True, secure=SECURE, samesite="strict"
+    )
     return {"id": str(user_id), "email": email}
 
 
@@ -95,8 +110,10 @@ def register(data: Credentials, response: Response):
     encoded = hasher().hash(data.password.get_secret_value())
     try:
         with database().begin() as db:
-            db.execute(text("INSERT INTO lab.account(id,email,password_hash) VALUES(:id,:email,:hash)"),
-                       {"id": uid, "email": email, "hash": encoded})
+            db.execute(
+                text("INSERT INTO lab.account(id,email,password_hash) VALUES(:id,:email,:hash)"),
+                {"id": uid, "email": email, "hash": encoded},
+            )
             return begin_session(db, response, uid, email)
     except IntegrityError as exc:
         raise HTTPException(409, "Correo ya registrado") from exc
@@ -105,14 +122,17 @@ def register(data: Credentials, response: Response):
 @router.post("/login", response_model=Account)
 def login(data: Credentials, response: Response):
     from argon2.exceptions import VerifyMismatchError
+
     with database().begin() as db:
-        row = db.execute(text("SELECT * FROM lab.account WHERE email=:email"),
-                         {"email": data.email.casefold()}).mappings().first()
+        row = (
+            db.execute(text("SELECT * FROM lab.account WHERE email=:email"), {"email": data.email.casefold()})
+            .mappings()
+            .first()
+        )
         try:
-            hasher().verify(row["password_hash"] if row else dummy_hash(),
-                            data.password.get_secret_value())
+            hasher().verify(row["password_hash"] if row else dummy_hash(), data.password.get_secret_value())
         except VerifyMismatchError:
-            raise HTTPException(401, "Credenciales incorrectas")
+            raise HTTPException(401, "Credenciales incorrectas") from None
         if not row:
             raise HTTPException(401, "Credenciales incorrectas")
         return begin_session(db, response, row["id"], row["email"])
@@ -127,8 +147,10 @@ def me(user=Depends(current_user)):
 def logout(request: Request):
     token = request.cookies.get(COOKIE, "")
     with database().begin() as db:
-        db.execute(text("UPDATE lab.user_session SET revoked_at=now() WHERE token_hash=:token"),
-                   {"token": digest(token)})
+        db.execute(
+            text("UPDATE lab.user_session SET revoked_at=now() WHERE token_hash=:token"),
+            {"token": digest(token)},
+        )
     response = Response(status_code=204)
     response.delete_cookie(COOKIE, path="/", httponly=True, secure=SECURE, samesite="strict")
     return response

@@ -1,19 +1,28 @@
 import os
-from weather import observe_weather
-from experiments import router as experiments
+
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from accounts import current_user, router as auth, session_info
+from accounts import current_user, session_info
+from accounts import router as auth
 from database import database
-from responses import Health, Observation
+from experiments import router as experiments
 from live import lifespan, live_router
-from scenarios import owned_scenario, router as scenarios
+from responses import Health, Observation
+from scenarios import owned_scenario
+from scenarios import router as scenarios
+from weather import observe_weather
 
-app = FastAPI(title="ResilioLab", version="0.4.0", openapi_url="/api/openapi.json",
-              docs_url=None, redoc_url=None, lifespan=lifespan)
+app = FastAPI(
+    title="ResilioLab",
+    version="0.4.0",
+    openapi_url="/api/openapi.json",
+    docs_url=None,
+    redoc_url=None,
+    lifespan=lifespan,
+)
 origin = os.environ.get("PUBLIC_ORIGIN", "http://localhost:8080")
 
 

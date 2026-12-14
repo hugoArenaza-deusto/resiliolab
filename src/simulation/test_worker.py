@@ -1,6 +1,7 @@
 import multiprocessing
 import unittest
 from uuid import uuid4
+
 from fixture import weather_example
 from worker import run_worker
 
@@ -9,30 +10,33 @@ class WorkerTest(unittest.TestCase):
     def test_pause_step_resume_and_stop(self):
         ctx = multiprocessing.get_context("spawn")
         commands, updates = ctx.Queue(32), ctx.Queue(64)
-        process = ctx.Process(target=run_worker, args=(
-            weather_example().topology.model_dump(), 42, 30, commands, updates))
+        process = ctx.Process(
+            target=run_worker, args=(weather_example().topology.model_dump(), 42, 30, commands, updates)
+        )
         process.start()
+
         def issue(action, payload=None):
             cid = str(uuid4())
-            commands.put({"type":action,"payload":payload or {},"commandId":cid})
+            commands.put({"type": action, "payload": payload or {}, "commandId": cid})
             while True:
                 kind, now, data = updates.get(timeout=5)
                 if data.get("commandId") == cid:
                     self.assertEqual(kind, "COMMAND_APPLIED")
                     return now, data
+
         try:
             self.assertEqual(updates.get(timeout=5)[2]["status"], "RUNNING")
             when, paused = issue("PAUSE")
             self.assertEqual(paused["status"], "PAUSED")
-            same, speed = issue("SPEED", {"speed":4})
-            self.assertEqual((same, speed["speed"]), (when,4))
+            same, speed = issue("SPEED", {"speed": 4})
+            self.assertEqual((same, speed["speed"]), (when, 4))
             later, data = issue("STEP")
-            self.assertGreaterEqual(later,when)
+            self.assertGreaterEqual(later, when)
             self.assertEqual(data["status"], "PAUSED")
             self.assertEqual(issue("RESUME")[1]["status"], "RUNNING")
             self.assertEqual(issue("STOP")[1]["status"], "STOPPED")
             process.join(5)
-            self.assertEqual(process.exitcode,0)
+            self.assertEqual(process.exitcode, 0)
         finally:
             if process.is_alive():
                 process.terminate()
@@ -45,8 +49,10 @@ class ConcurrentWorkersTest(unittest.IsolatedAsyncioTestCase):
     async def test_isolated_interventions_and_worker_limit(self):
         import asyncio
         from contextlib import suppress
-        from contracts import Command
+
         from fastapi import HTTPException
+
+        from contracts import Command
         from manager import Manager
 
         manager = Manager()
@@ -58,7 +64,7 @@ class ConcurrentWorkersTest(unittest.IsolatedAsyncioTestCase):
         async def until(predicate):
             async with asyncio.timeout(8):
                 while not predicate():
-                    await asyncio.sleep(.02)
+                    await asyncio.sleep(0.02)
 
         try:
             run = manager.own("a", first)
@@ -73,9 +79,13 @@ class ConcurrentWorkersTest(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(HTTPException) as full:
                 manager.create("a", graph, 1, 3)
             self.assertEqual(full.exception.status_code, 503)
-            for name, target in [("TRAFFIC_SPIKE", None), ("COMPONENT_FAILURE", "database"),
-                                 ("DEPENDENCY_DEGRADATION", "database"), ("ABUSIVE_TRAFFIC", None)]:
-                payload = dict(crisis=name, enabled=True)
+            for name, target in [
+                ("TRAFFIC_SPIKE", None),
+                ("COMPONENT_FAILURE", "database"),
+                ("DEPENDENCY_DEGRADATION", "database"),
+                ("ABUSIVE_TRAFFIC", None),
+            ]:
+                payload = {"crisis": name, "enabled": True}
                 if target:
                     payload["nodeId"] = target
                 command = Command(commandId=uuid4(), type="INJECT_CRISIS", payload=payload)

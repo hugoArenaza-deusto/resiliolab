@@ -1,6 +1,7 @@
 import json
 import sys
 from pathlib import Path
+
 from contracts import Command, Scenario, Simulation, Telemetry
 
 target = Path(sys.argv[1])
