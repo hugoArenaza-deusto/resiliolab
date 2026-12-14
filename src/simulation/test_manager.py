@@ -1,5 +1,6 @@
 import asyncio
 from queue import Queue
+import time
 import unittest
 from unittest.mock import patch
 from uuid import uuid4
@@ -78,6 +79,23 @@ class LiveApiTest(unittest.IsolatedAsyncioTestCase):
 
 
 class RecordingTest(unittest.IsolatedAsyncioTestCase):
+    async def test_finished_run_expires_only_after_viewer_leaves(self):
+        manager = Manager()
+        self.addCleanup(manager.close)
+        old = time.monotonic() - 70
+        run = Run("owner", {}, 42, 5, status="COMPLETED", finished=old, last_activity=old)
+        manager.runs[run.id] = run
+        manager.own("owner", run.id).snapshot()
+        # Run one cleanup cycle at a time without sleeping for a minute.
+        with patch("asyncio.sleep", side_effect=asyncio.CancelledError):
+            with self.assertRaises(asyncio.CancelledError):
+                await manager.pump()
+            self.assertIn(run.id, manager.runs)
+            run.last_activity = old
+            with self.assertRaises(asyncio.CancelledError):
+                await manager.pump()
+            self.assertNotIn(run.id, manager.runs)
+
     async def test_save_cut_and_terminal_batch_while_reservation_in_flight(self):
         m = Manager()
         run = Run("owner", {}, 42, 5, status="RUNNING")

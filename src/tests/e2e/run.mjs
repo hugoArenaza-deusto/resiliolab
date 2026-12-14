@@ -164,6 +164,25 @@ async function validateArchitectures(client) {
     verify(snapshot.payload.metrics);
     const packet = await client.request('GET', '/simulations/' + simulationId + '/packets/1');
     assert.ok(packet.hops.length >= 2);
+    if (name.startsWith('Fútbol')) {
+      await page.getByRole('button', {name:'Guardar experimento', exact:true}).click();
+      await page.getByRole('button', {name:'Experimento guardado'}).waitFor();
+      const saved = (await client.request('GET', '/experiments')).find(item => item.simulationId === simulationId);
+      const replay = await client.request('GET', '/experiments/' + saved.id + '/replay');
+      assert.equal(replay.metrics[0].simulationTime, 0);
+      assert.equal(replay.metrics.at(-1).simulationTime, snapshot.simulationTime);
+      assert.deepEqual(replay.summary, snapshot.payload.metrics);
+      await page.getByRole('button', {name:'Volver a simular'}).click();
+      await page.getByRole('button', {name:'Finalizar', exact:true}).click();
+      await page.locator('.status-chip[data-state=STOPPED]').waitFor();
+      await page.getByRole('button', {name:'Guardar experimento', exact:true}).click();
+      await page.getByRole('button', {name:'Experimento guardado'}).waitFor();
+      const stopped = (await client.request('GET', '/experiments')).find(item => item.finishReason === 'STOPPED');
+      assert.ok(stopped && stopped.id !== saved.id);
+      const repeated = await client.request('POST', '/simulations/' + stopped.simulationId + '/save', undefined, 202);
+      assert.equal(repeated.experimentId, stopped.id);
+      console.log('UI-20 · guardado tras completar y finalizar, replay y reintento sin duplicados');
+    }
     console.log('UI-12 ·', name, '·', snapshot.payload.metrics.completed, 'completadas');
   }
   assert.equal(helpCounts.size, 0);

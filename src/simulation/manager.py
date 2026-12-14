@@ -147,8 +147,8 @@ class Manager:
     async def save(self, run):
         async with run.save_lock:
             if not run.experiment:
-                if run.status not in ("RUNNING", "PAUSED"):
-                    raise HTTPException(409, "Guarda durante una ejecución activa")
+                if run.status not in ("RUNNING", "PAUSED", "COMPLETED", "STOPPED"):
+                    raise HTTPException(409, "La simulación debe haber comenzado y no haber fallado")
                 snapshot = dict(name=run.scenario_name, topology=run.topology,
                                 config=dict(seed=run.seed, maxSimulationSeconds=run.duration, spikeWindow=run.spike_window))
                 run.experiment = await asyncio.to_thread(
@@ -197,13 +197,15 @@ class Manager:
         while True:
             for run in list(self.runs.values()):
                 if run.process:
+                    # An exited worker has flushed its queue. Drain it before classifying a failure.
+                    exited = not run.process.is_alive()
                     while True:
                         try:
                             message = run.updates.get_nowait()
                         except Empty:
                             break
                         self.publish(run, *message)
-                    if run.status in TERMINAL or not run.process.is_alive():
+                    if run.status in TERMINAL or exited:
                         if run.status not in TERMINAL:
                             self.publish(run, "state", run.sim_time, {"status": "FAILED"})
                         self.finish(run)
@@ -216,7 +218,7 @@ class Manager:
                         and (run.writer is None or run.writer.done())
                         and (run.flushed < len(run.history) or run.status in TERMINAL)):
                     run.writer = asyncio.create_task(self.write_batch(run))
-                if (run.finished and time.monotonic() - run.finished > 60 and not run.save_lock.locked()
+                if (run.finished and time.monotonic() - max(run.finished, run.last_activity) > 60 and not run.save_lock.locked()
                         and (not run.experiment or run.final_written)):
                     path = self.packet_path(run)
                     for suffix in ("", "-wal", "-shm"):

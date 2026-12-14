@@ -207,3 +207,4 @@ Verificación local de UI-07 a UI-11: 26 pruebas de motor, contratos, autorizaci
 - [x] UI-18 · Consultar los seis tipos de nodo en Estudio, desplegar ejemplos y pasar a las prácticas. Chromium verificó el recorrido en test-results/acceptance-20261214T171355-6AToqI.log.
 
 - [x] UI-19 · Open-Meteo por nodo, generador periódico, prácticas bajo demanda y estación, caché de respuestas e inspección del GET y replay. Chromium verificó llegada al nodo, bloqueo de aceleración, acierto de caché y persistencia. Evidencia local en test-results/acceptance-20261214T175048-IdIXgL.log.
+- [x] UI-20 · Guardar tras COMPLETED y STOPPED, repetir y reproducir sin duplicados. Chromium verificó el guardado tras 68 segundos en directo. Evidencia en docs/progreso/M8.md y test-results/acceptance-20261214T180029-imxCcY.log.

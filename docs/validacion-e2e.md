@@ -52,6 +52,8 @@ Marca una casilla después de observar el resultado. Si falla, apunta el escenar
 - [ ] En Tiempo bajo demanda seleccionar el nodo Open-Meteo y revisar la ubicación. Simular a 1×. Comparar en Paquetes el GET real y un acierto posterior con el mismo JSON. Desactivar la caché y comprobar los rechazos por límite si se consulta en menos de 5 s.
 - [ ] En Estación meteorológica comprobar los paquetes en 0, 10, 20 y 30 s. Pausar y reanudar. Guardar la ejecución y comprobar las observaciones en el replay.
 - [ ] En una copia, cambiar la API a Simulado. Verificar que se puede modificar el tiempo de servicio y cambiar la velocidad.
+- [ ] UI-20 · Dejar que termine por tiempo. Mantener la vista en directo abierta 68 segundos. Pulsar Guardar experimento y esperar Experimento guardado. Comprobar en Mis experimentos que solo hay una copia y que la reproducción incluye el inicio y las métricas finales.
+- [ ] UI-20 · Pulsar Volver a simular, pausar, reanudar y pulsar Finalizar. Intentar volver a simular sin guardar y cancelar el aviso. Guardar y comprobar que el segundo resultado tiene su propia entrada.
 - [ ] Pulsar Guardar experimento en marcha, finalizar y abrir Mis experimentos. Esperar FINALIZED y reproducir. Mover el selector y comprobar muestras y eventos.
 - [ ] Comparar dos ejecuciones y añadir una tercera finalizada. Verificar la referencia, las diferencias y las series. Anotar p95 junto con rechazos y completadas.
 - [ ] Eliminar un experimento de prueba. Verificar que desaparece de la lista y que sus escenarios siguen disponibles.

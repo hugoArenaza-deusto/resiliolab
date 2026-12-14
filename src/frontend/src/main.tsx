@@ -137,7 +137,7 @@ function App() {
 <p>Consulta manual con caché de cinco minutos. Para usar datos reales en un escenario, selecciona un nodo API externa y elige Open-Meteo en el editor.</p>
     <button disabled={busy} onClick={() => action(async () => setWeather(await api<Weather>('/integrations/weather/observe', 'POST')))}>Consultar Open-Meteo</button>
     {weather && <p>{weather.weatherData.temperatureC} °C · humedad {weather.weatherData.relativeHumidityPercent} % · {weather.weatherData.precipitationMm} mm · {weather.responseTimeMs} ms HTTP<br />
-    {weather.stale ? 'Última observación disponible' : 'Observado'} · {new Date(weather.observedAt).toLocaleString()} · <a href="https://open-meteo.com/">Open-Meteo</a></p>}</section> : page === 'live' && run ? <Live key={run.id} id={run.id} scenario={run.scenario} back={library}
+    {weather.stale ? 'Última observación disponible' : 'Observado'} · {new Date(weather.observedAt).toLocaleString()} · <a href="https://open-meteo.com/">Open-Meteo</a></p>}</section> : page === 'live' && run ? <Live key={run.id} id={run.id} scenario={run.scenario} back={library} repeat={() => action(() => simulate(run.scenario))}
       edit={items.some(s => s.id === run.scenario.id) ? () => action(async () => setDraft(await api<Scenario>('/scenarios/' + run.scenario.id))) : undefined} /> : <section className="workspace library"><div className="heading"><h1>Mis escenarios</h1></div>
     {items.length === 0 && <p>Tu biblioteca está vacía. Crea un escenario para probar la topología meteorológica.</p>}
     {items.map(s => <article key={s.id}><div><h2>{s.name}</h2><small>{s.topology.nodes.length} componentes · {s.topology.edges.length} conexiones</small></div><div className="actions">

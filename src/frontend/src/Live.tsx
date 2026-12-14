@@ -91,12 +91,13 @@ function Measure({label, effect, onClick, disabled, pressed}: {
 }
 
 export function Live({
-  id, scenario, edit,
+  id, scenario, edit, repeat,
   back
 }: {
   id: string;
   scenario: Scenario;
   edit?: () => void;
+  repeat: () => void;
   back: () => void;
 }) {
   const theme = useContext(ThemeContext);
@@ -107,6 +108,7 @@ export function Live({
     time: number;
     value: number;
   }[]>([]);
+  const [expired, setExpired] = useState(false);
   const [notice, setNotice] = useState('');
   useEffect(() => {
     let closed = false,
@@ -115,7 +117,14 @@ export function Live({
     let sequence = -1,
       terminal = false;
     const refresh = async () => {
-      const state = await api<Snapshot>('/simulations/' + id + '/snapshot');
+      const state = await api<Snapshot>('/simulations/' + id + '/snapshot').catch(error => {
+        if (!closed && error.message === 'Simulación desconocida') {
+          terminal = true;
+          setExpired(true);
+          throw new Error('Esta ejecución ya no está en memoria. Si la guardaste, búscala en Mis experimentos.');
+        }
+        throw error;
+      });
       if (!closed && state.sequence >= sequence) {
         sequence = state.sequence;
         terminal = ['STOPPED', 'COMPLETED', 'FAILED'].includes(state.status);
@@ -175,7 +184,7 @@ export function Live({
       if (!closed) setNotice(e.message);
     });
     const heartbeat = setInterval(() => {
-      if (!closed && !terminal) void refresh().catch(e => setNotice(e.message));
+      if (!closed) void refresh().catch(e => setNotice(e.message));
     }, 25000);
     return () => {
       clearInterval(heartbeat);
@@ -248,12 +257,58 @@ export function Live({
   const target = scenario.topology.nodes.find(node => node.id === selected);
   const n = m?.nodes[selected];
   const finished = status === 'COMPLETED' || status === 'STOPPED' || status === 'FAILED';
+  const [saving, setSaving] = useState(false);
+  const [recording, setRecording] = useState('');
+  const [saveError, setSaveError] = useState('');
+  useEffect(() => {
+    if (saving) return;
+    let closed = false;
+    let timer: ReturnType<typeof setTimeout>;
+    async function checkRecording() {
+      try {
+        const items = await api<{simulationId: string; status: string}[]>('/experiments');
+        if (closed) return;
+        const state = items.find(item => item.simulationId === id)?.status ?? '';
+        setRecording(state);
+        if (!state || state === 'FINALIZED' || state === 'INTERRUPTED') return;
+      } catch {
+        if (closed) return;
+      }
+      timer = setTimeout(checkRecording, finished ? 1000 : 5000);
+    }
+    void checkRecording();
+    return () => { closed = true; clearTimeout(timer); };
+  }, [id, finished, saving]);
+
+  async function saveExperiment() {
+    setSaving(true);
+    setSaveError('');
+    try {
+      await api('/simulations/' + id + '/save', 'POST');
+      setRecording('ARCHIVING');
+    } catch (error) {
+      setSaveError((error as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const saved = recording === 'FINALIZED';
+  const canSave = !expired && (active || status === 'COMPLETED' || status === 'STOPPED');
+  const saveLabel = saved ? 'Experimento guardado' : saving ? 'Guardando…'
+    : recording === 'INTERRUPTED' ? 'Grabación interrumpida'
+    : recording === 'SAVE_FAILED' ? 'Reintentando guardado…'
+    : recording ? (finished ? 'Guardando…' : 'Grabación solicitada') : 'Guardar experimento';
+
   return <section className="live" aria-label="Simulación en directo">
     <div className="run-bar">
       <div><h1>{scenario.name}</h1>
-        <span className="status-chip" data-state={status}>{status ? states[status] : 'Conectando'} · {snapshot?.simulationTime.toFixed(2) ?? '—'} / {scenario.config.maxSimulationSeconds} s</span>
+        <span className="status-chip" data-state={status}>{expired ? 'Caducada' : status ? states[status] : 'Conectando'} · {snapshot?.simulationTime.toFixed(2) ?? '—'} / {scenario.config.maxSimulationSeconds} s</span>
       </div>
     <div className="run-controls">
+    {finished || expired ? <button disabled={saving} onClick={() => {
+      if (recording || !canSave || confirm('El resultado sigue sin guardar. ¿Iniciar otra ejecución y descartar este resultado?')) repeat();
+    }}>Volver a simular</button> : <>
     <button disabled={!active} onClick={() => command(status === 'PAUSED' ? 'RESUME' : 'PAUSE')}>{status === 'PAUSED' ? 'Reanudar' : 'Pausar'}</button>
     {!real && status === 'PAUSED' && <button onClick={() => command('STEP')}>Un evento</button>}
     {real && <small>Open-Meteo · tiempo real</small>}
@@ -261,13 +316,12 @@ export function Live({
           speed: Number(e.target.value)
         })}>{[0.01, 0.1, 0.5, 1, 2, 4].map(s => <option key={s} value={s}>{s}×</option>)}</select>
     <button disabled={!active} onClick={() => command('STOP')}>Finalizar</button>
-    <button className="primary" disabled={!active} onClick={async () => {
-      try {
-        await api('/simulations/' + id + '/save', 'POST');
-        setNotice('Grabación solicitada. Puedes seguir simulando y consultar el resultado en Mis experimentos.');
-      } catch (error) { setNotice((error as Error).message); }
-    }}>Guardar experimento</button></div>
+    </>}
+    {canSave && <button className="primary" disabled={saving || !!recording}
+      onClick={saveExperiment}>{saveLabel}</button>}</div>
     </div>
+    {saveError && <p role="alert">{saveError}</p>}
+    {recording === 'SAVE_FAILED' && <p role="status">El servidor está reintentando guardar los datos.</p>}
     {notice && <p role="status">{notice}</p>}
     {m && <dl className="run-metrics">{Object.entries({
       'Completadas/s': m.throughput, 'Latencia p95': m.p95Ms == null ? '—' : m.p95Ms.toFixed(1) + ' ms',
@@ -297,7 +351,8 @@ export function Live({
           </select>
         </label>
         {target && <button className="reset-inspector" onClick={() => select('')}>← Tráfico global</button>}
-        {finished && <p>La simulación ha terminado. Puedes revisar las métricas y los paquetes.</p>}
+        {finished && <p>La simulación ha terminado. {saved ? 'Puedes reproducirla en Mis experimentos.' :
+          canSave && !recording ? 'Guarda el experimento antes de salir para conservarlo.' : 'Puedes revisar las métricas y los paquetes.'}</p>}
         {target && <h2><Icon name={target.kind}/>{kinds[target.kind]}</h2>}
         {target?.kind === 'generator' && <p>{target.pattern === 'PERIODIC' ? 'Cada ' + target.intervalSeconds + ' s' : target.requestsPerSecond + ' solicitudes/s de base'} · prioridad {target.requestPriority ?? 1}</p>}
         {target?.apiMode === 'OPEN_METEO' && <p>Open-Meteo · {target.city} · máximo una llamada cada 5 s. Consulta el resultado en Paquetes.</p>}
