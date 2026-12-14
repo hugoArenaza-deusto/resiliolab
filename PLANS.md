@@ -41,3 +41,7 @@ La guía de arquitecturas ofrece tres escenarios de aprendizaje. El inspector pe
 2026-12-14T18:12:35+01:00 · UI-21 verificada en Chromium. Reproducción guiada desde Mis experimentos. Pendiente la revisión didáctica de Hugo con docs/validacion-e2e.md.
 
 2026-12-14T18:24:43+01:00 · UI-22 verificada en Chromium. Comparación de ejecuciones con referencia editable y periodo común. Revisión didáctica pendiente en docs/validacion-e2e.md.
+
+2026-12-14T19:10:11+01:00 · Relevo de planificación en [docs/relevo-asistente.md](docs/relevo-asistente.md). IA-01 a IA-03 son propuestas pendientes. Incluye la comparación de worktrees y la incidencia móvil pendiente de reproducir.
+
+2026-12-14T19:29:36+01:00 · [Plan final de IA](docs/plan-rag.md). Tutor local solo para comparativas con Ollama, ChromaDB y resumen sin modelo. Sustituye el alcance de IA del relevo anterior.
