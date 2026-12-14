@@ -25,3 +25,9 @@ La guía de arquitecturas ofrece tres escenarios de aprendizaje. El inspector pe
 2026-12-14T11:43:26+01:00 · UI-12 y M8-04 verificados. Las cinco nuevas aplicaciones se abren en Guía de arquitecturas y conviven con las tres prácticas anteriores. El código reproducible está en src/, la presentación en presentation/ y la checklist de Hugo en docs/validacion-e2e.md. Estado de entrega TESTING, pendiente de revisión personal, publicación del repositorio y recepción académica. Véase docs/progreso/M8.md.
 
 2026-12-14T11:50:29+01:00 · UI-13 verificada en Chromium. El directo conserva las dimensiones de los nodos al recibir telemetría.
+
+2026-12-14T12:11:17+01:00 · UI-14 implementada en localhost sobre a4b1fec. Aceptación técnica superada. UI-02 sigue en TESTING con Hugo.
+
+2026-12-14T12:26:27+01:00 · UI-15 y UI-16 en localhost. Menú de nodo y guía didáctica validados en Chromium. Revisión visual de Hugo pendiente en UI-02.
+
+2026-12-14T12:32:22+01:00 · UI-17 verificada en localhost. Ayuda contextual en las propiedades del editor. UI-02 continúa pendiente de revisión de Hugo.

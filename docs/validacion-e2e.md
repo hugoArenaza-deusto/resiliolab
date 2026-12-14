@@ -10,6 +10,10 @@ Marca una casilla después de observar el resultado. Si falla, apunta el escenar
 - [ ] Alternar Claro y Oscuro. Revisar legibilidad de nodos, conexiones, botones y gráficos en editor, directo y comparación.
 - [ ] Abrir cada una de las cinco aplicaciones en **Guía de arquitecturas**. Comprobar el nombre, las conexiones y el ejercicio. Guardar y volver a **Mis escenarios**. Reabrir tras refrescar.
 - [ ] Crear un escenario. Añadir componentes pulsando y arrastrando, moverlos, cambiar la etiqueta y conectar desde los selectores y desde el lienzo.
+- [ ] En Fútbol, seleccionar Marcadores y abrir «¿Para qué sirve este nodo?». Cambiar Plazas a 5, consultar las ayudas de Plazas y Réplicas con «?» y confirmar que sigue indicando 5. Seleccionar Resultados recientes y comprobar que la ayuda de política de caché distingue LRU de FIFO.
+- [ ] En un escenario nuevo añadir una API externa. Hacer clic derecho en Weather y elegir Conectar. Solo la API nueva debe tener el contorno discontinuo. Cancelar con Escape y repetir pulsando en el destino. Confirmar que aparece el enlace y ya no se ofrece duplicarlo.
+- [ ] Abrir el menú del destino, editar su etiqueta y elegir Quitar nodo. Deben desaparecer el componente y su enlace. Probar también Conectar desde aquí en el inspector.
+- [ ] En la guía desplegar las prácticas de Comercio y Streaming. Identificar dónde compiten las dos aplicaciones y qué decide el gateway. Comparar las plazas, réplicas y tiempos indicados con las propiedades del editor.
 - [ ] Probar una conexión duplicada, incompatible y un ciclo entre servicios. El editor debe explicar el rechazo. Quitar un nodo y verificar que desaparecen sus conexiones.
 - [ ] Probar la validación con cero plazas o con el final del pico anterior a su inicio. Corregir y guardar.
 - [ ] Duplicar una plantilla guardada, editar la copia, eliminarla y comprobar que el original permanece.
@@ -27,6 +31,10 @@ Marca una casilla después de observar el resultado. Si falla, apunta el escenar
 
 ## Directo, políticas y diagnóstico
 
+- [ ] En «Compra con dos proveedores», pulsar Pasarela de pago en el grafo. El inspector debe mostrar sus visitas, cola, caída, degradación y circuito. Desplegar la ayuda con «?» y cerrarla.
+- [ ] Seleccionar Compra con el desplegable del inspector. Comprobar que aparecen los controles de réplicas. Volver a Tráfico global pulsando el fondo del grafo.
+- [ ] Alternar Métricas, Paquetes y Eventos. Elegir un paquete y comprobar que la ruta queda resaltada mientras se inspecciona. En Eventos, confirmar que se identifican la acción y el nodo afectado.
+
 - [ ] Pausar, esperar, avanzar **Un evento** y reanudar. El tiempo queda detenido durante la pausa y el paso procesa un evento pendiente.
 - [ ] Probar 0,01×, 0,1×, 0,5×, 1×, 2× y 4×. Comparar el reloj simulado con el real. Salir al menú y volver al directo activo.
 - [ ] En el inspector elegir un ID concreto, anterior, siguiente y último. Recorrer sus saltos y comprobar el nodo resaltado y el estado de la petición.
@@ -35,7 +43,7 @@ Marca una casilla después de observar el resultado. Si falla, apunta el escenar
 - [ ] En Reparto activar el circuit breaker de Pagos y degradar esa dependencia. Tras fallos repetidos aparecen rechazos por circuito abierto. Restaurar y observar la recuperación.
 - [ ] En Fútbol probar la secuencia A,B,A,C,A con capacidad de caché 2. Comparar LRU y FIFO usando la misma semilla y la misma carga. Anotar aciertos y fallos.
 - [ ] En Streaming comparar ROUND_ROBIN y LEAST_CONNECTIONS en el gateway. Mantener iguales las réplicas y el pico. Registrar p95, rechazos y completadas.
-- [ ] Dejar terminar una ejecución por duración y finalizar otra manualmente. Verificar los estados COMPLETED y STOPPED y que cesan las muestras.
+- [ ] Dejar terminar una ejecución por duración y finalizar otra manualmente. Verificar los estados Completada y Finalizada y que cesan las muestras.
 
 ## Meteorología, historial y operación
 
