@@ -19,7 +19,7 @@ Los contratos están en contracts y la especificación en docs/design. PLANS.md 
 ## Primer recorrido
 
 1. Crea una cuenta desde la pantalla inicial. La sesión dura hasta ocho horas y caduca tras treinta minutos de inactividad.
-2. Abre **Nuevo escenario**. La plantilla conecta Clientes, Gateway, Weather y Base de datos. Edita las propiedades, añade nodos y conecta sus extremos. Guarda y duplica desde la biblioteca.
+2. En **Nuevo escenario** elige un lienzo en blanco, una práctica de la guía o la plantilla meteorológica. La plantilla conecta Clientes, Gateway, Weather y Base de datos. Edita las propiedades, añade nodos y conecta sus extremos. Guarda el escenario. En **Mis escenarios**, usa el buscador y alterna entre galería y lista. El menú de tres puntos permite duplicar o eliminar.
 3. Pulsa **Simular**. La vista Live recibe muestras desde Python. Observa la cola y los rechazos, inyecta el pico de demanda ×4 y activa el límite de 8 solicitudes por segundo. **Un evento** avanza un evento SimPy mientras la ejecución está pausada. La gráfica usa tiempo simulado. Para datos meteorológicos reales, elige Open-Meteo en un nodo API externa del editor.
 
 ## Guardar y reproducir
@@ -28,7 +28,9 @@ El guardado es manual. Pulsa **Guardar experimento** durante la ejecución, en p
 
 **Reanudar** continúa una pausa. **Volver a simular** inicia una ejecución nueva del mismo escenario.
 
-En **Mis experimentos → Reproducir**, el resultado final separa las solicitudes completadas, las fallidas o rechazadas y las que seguían en curso al parar. Pulsa **Desde el inicio** o mueve el selector para ver cómo cambiaron los resultados. El balance superior permanece fijo.
+En **Mis experimentos** puedes buscar por nombre y ordenar por fecha. Selecciona una grabación finalizada para consultar su gráfica de rendimiento, el porcentaje de completadas, los fallos y el p95 de la última muestra.
+
+Al pulsar **Reproducir**, el resultado final separa las solicitudes completadas, las fallidas o rechazadas y las que seguían en curso al parar. Pulsa **Desde el inicio** o mueve el selector para ver cómo cambiaron los resultados. El balance superior permanece fijo.
 
 La gráfica muestra las solicitudes completadas en el último segundo o su tiempo de respuesta p95. Si el p95 marca 250 ms, al menos el 95 % de las respuestas de ese intervalo tardaron 250 ms o menos. La cronología lleva a la primera muestra disponible desde cada evento. Abre **Actividad de cada nodo** para localizar las colas. La reproducción usa datos guardados y no repite las llamadas externas.
 

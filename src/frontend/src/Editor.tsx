@@ -1,11 +1,36 @@
 import { NodeField, nodePurpose } from './NodeField';
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Background, Controls, ReactFlow, type ReactFlowInstance } from '@xyflow/react';
+import {
+  Background,
+  Controls,
+  Handle,
+  MarkerType,
+  Position,
+  ReactFlow,
+  type NodeProps,
+  type ReactFlowInstance
+} from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { ThemeContext } from './theme';
 import { Icon } from './Icons';
 import { api } from './api';
 import { checkConnection, kinds, useEditor, type FlowNode, type Kind, type Scenario } from './editorStore';
+function ComponentNode({ data, isConnectable }: NodeProps<FlowNode>) {
+  return (
+    <>
+      {data.kind !== 'generator' && (
+        <Handle type="target" position={Position.Left} isConnectable={isConnectable} />
+      )}
+      <Icon name={data.kind} />
+      <span>{data.label}</span>
+      {data.kind !== 'database' && data.kind !== 'external' && (
+        <Handle type="source" position={Position.Right} isConnectable={isConnectable} />
+      )}
+    </>
+  );
+}
+const nodeTypes = { default: ComponentNode };
+const edgeNames = { route: 'Ruta', dependency: 'Dependencia', lookup: 'Consulta de caché' };
 export function Editor({
   scenario,
   done,
@@ -132,95 +157,87 @@ export function Editor({
   }
   return (
     <section className="workspace editor">
-      <button onClick={back}>Biblioteca</button>
-      <h1>Editor de escenario</h1>
-      <div className="actions">
-        <label>
-          Nombre
-          <input value={name} maxLength={100} onChange={e => setName(e.target.value)} />
-        </label>
-        <label>
-          Semilla
-          <input
-            type="number"
-            min="0"
-            value={config.seed}
-            onChange={e =>
-              setConfig({
-                ...config,
-                seed: +e.target.value
-              })
-            }
-          />
-        </label>
-        <label>
-          Duración (s)
-          <input
-            type="number"
-            min="1"
-            max="600"
-            value={config.maxSimulationSeconds}
-            onChange={e =>
-              setConfig({
-                ...config,
-                maxSimulationSeconds: +e.target.value
-              })
-            }
-          />
-        </label>
+      <div className="editor-bar">
+        <h1>Editor de escenario</h1>
+        <button onClick={back}>Biblioteca</button>
+        <button disabled={busy || !name.trim()} onClick={() => save()}>
+          Guardar escenario
+        </button>{' '}
+        <button disabled={busy || !name.trim()} className="primary" onClick={() => save(true)}>
+          Guardar y simular
+        </button>
       </div>
-      <label>
-        <input
-          type="checkbox"
-          checked={!!config.spikeWindow}
-          onChange={e =>
-            setConfig({
-              ...config,
-              spikeWindow: e.target.checked
-                ? { start: 0, end: Math.min(10, config.maxSimulationSeconds) }
-                : null
-            })
-          }
-        />
-        Programar el mismo pico de tráfico en cada ejecución
-      </label>
-      {config.spikeWindow && (
-        <div className="actions">
-          {(['start', 'end'] as const).map(key => (
-            <label key={key}>
-              {key === 'start' ? 'Inicio del pico (s)' : 'Fin del pico (s)'}
-              <input
-                type="number"
-                value={config.spikeWindow![key]}
-                min={key === 'start' ? 0 : 1}
-                max={config.maxSimulationSeconds}
-                onChange={e =>
-                  setConfig({ ...config, spikeWindow: { ...config.spikeWindow!, [key]: +e.target.value } })
-                }
-              />
-            </label>
-          ))}
+      <div className="editor-settings">
+        <div className="editor-fields">
+          <label>
+            Nombre
+            <input value={name} maxLength={100} onChange={e => setName(e.target.value)} />
+          </label>
+          <label>
+            Semilla
+            <input
+              type="number"
+              min="0"
+              value={config.seed}
+              onChange={e =>
+                setConfig({
+                  ...config,
+                  seed: +e.target.value
+                })
+              }
+            />
+          </label>
+          <label>
+            Duración (s)
+            <input
+              type="number"
+              min="1"
+              max="600"
+              value={config.maxSimulationSeconds}
+              onChange={e =>
+                setConfig({
+                  ...config,
+                  maxSimulationSeconds: +e.target.value
+                })
+              }
+            />
+          </label>
         </div>
-      )}
-      <fieldset className="palette">
-        <legend>Componentes</legend>
-        <small>Arrastra o pulsa para añadir. Haz clic derecho en un nodo para conectarlo o quitarlo.</small>
-        {(Object.keys(kinds) as Kind[]).map(kind => (
-          <button
-            key={kind}
-            disabled={store.nodes.length >= 20}
-            draggable={store.nodes.length < 20}
-            onDragStart={e => {
-              e.dataTransfer.setData('application/resiliolab-node', kind);
-              e.dataTransfer.effectAllowed = 'copy';
-            }}
-            onClick={() => store.add(kind)}
-          >
-            <Icon name={kind} />
-            {kinds[kind]}
-          </button>
-        ))}
-      </fieldset>
+        <label>
+          <input
+            type="checkbox"
+            checked={!!config.spikeWindow}
+            onChange={e =>
+              setConfig({
+                ...config,
+                spikeWindow: e.target.checked
+                  ? { start: 0, end: Math.min(10, config.maxSimulationSeconds) }
+                  : null
+              })
+            }
+          />
+          Programar el mismo pico de tráfico en cada ejecución
+        </label>
+        {config.spikeWindow && (
+          <div className="actions">
+            {(['start', 'end'] as const).map(key => (
+              <label key={key}>
+                {key === 'start' ? 'Inicio del pico (s)' : 'Fin del pico (s)'}
+                <input
+                  type="number"
+                  value={config.spikeWindow![key]}
+                  min={key === 'start' ? 0 : 1}
+                  max={config.maxSimulationSeconds}
+                  onChange={e =>
+                    setConfig({ ...config, spikeWindow: { ...config.spikeWindow!, [key]: +e.target.value } })
+                  }
+                />
+              </label>
+            ))}
+          </div>
+        )}
+      </div>
+      {!choosing && message && <p role="status">{message}</p>}
       {menu && node && (
         <div ref={menuRef} className="node-menu" role="group" aria-label="Acciones del nodo">
           <strong>{node.data.label}</strong>
@@ -252,7 +269,34 @@ export function Editor({
         </div>
       )}
       <div className="editor-grid">
+        {' '}
+        <fieldset className="palette">
+          <legend>Componentes</legend>
+
+          {(Object.keys(kinds) as Kind[]).map(kind => (
+            <button
+              key={kind}
+              disabled={store.nodes.length >= 20}
+              draggable={store.nodes.length < 20}
+              onDragStart={e => {
+                e.dataTransfer.setData('application/resiliolab-node', kind);
+                e.dataTransfer.effectAllowed = 'copy';
+              }}
+              onClick={() => store.add(kind)}
+            >
+              <Icon name={kind} />
+              {kinds[kind]}
+            </button>
+          ))}
+          <small>Arrastra o pulsa para añadir.</small>
+        </fieldset>
         <div className="canvas">
+          {!store.nodes.length && (
+            <div className="blank-hint">
+              <Icon name="editor" />
+              Añade un generador para empezar
+            </div>
+          )}
           <ReactFlow
             onInit={instance => {
               flow.current = instance;
@@ -270,8 +314,14 @@ export function Editor({
                 store.add(kind as Kind, flow.current.screenToFlowPosition({ x: e.clientX, y: e.clientY }));
             }}
             colorMode={theme}
+            nodeTypes={nodeTypes}
             nodes={displayNodes}
-            edges={store.edges}
+            edges={store.edges.map(edge => ({
+              ...edge,
+              ariaLabel: edge.data && edgeNames[edge.data.kind],
+              label: edge.selected && edge.data ? edgeNames[edge.data.kind] : undefined,
+              markerEnd: { type: MarkerType.ArrowClosed, color: theme === 'dark' ? '#85c7bc' : '#32776f' }
+            }))}
             onNodesChange={store.changeNodes}
             onEdgesChange={store.changeEdges}
             onConnect={c => connect(c.source, c.target)}
@@ -282,7 +332,10 @@ export function Editor({
               select(item.id);
               setMenu({ x: event.clientX, y: event.clientY });
             }}
-            onPaneClick={cancelConnection}
+            onPaneClick={() => {
+              cancelConnection();
+              select('');
+            }}
             onNodeClick={(_, item) => {
               if (choosing) connect(selected, item.id);
               else select(item.id);
@@ -485,11 +538,24 @@ export function Editor({
         ) : (
           <aside className="inspector">
             <h2>Propiedades</h2>
-            <p>Selecciona un nodo del grafo para editar sus propiedades.</p>
+            <small>
+              Selecciona un nodo para editarlo. Haz clic derecho en el nodo para conectarlo o quitarlo.
+            </small>
+            <div className="node-index">
+              {store.nodes.map(n => (
+                <button key={n.id} onClick={() => select(n.id)}>
+                  <Icon name={n.data.kind} />
+                  {n.data.label}
+                </button>
+              ))}
+            </div>
           </aside>
         )}
       </div>
-      <div className="actions">
+      <div className="actions link-tools">
+        <small>
+          {store.nodes.length} / 20 nodos · {store.edges.length} / 40 enlaces
+        </small>
         <div className="field">
           <label htmlFor="editor-origen">Origen</label>
           <select id="editor-origen" value={source} onChange={e => setSource(e.target.value)}>
@@ -516,13 +582,6 @@ export function Editor({
           Conectar
         </button>
       </div>
-      <button className="primary" disabled={busy || !name.trim()} onClick={() => save()}>
-        Guardar escenario
-      </button>{' '}
-      <button disabled={busy || !name.trim()} onClick={() => save(true)}>
-        Guardar y simular
-      </button>
-      {!choosing && <p role="status">{message}</p>}
     </section>
   );
 }

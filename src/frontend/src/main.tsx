@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useState, type FormEvent } from 'react';
+import { useRef, lazy, Suspense, useEffect, useLayoutEffect, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api } from './api';
+import { TopologyPreview } from './TopologyPreview';
 import { Study } from './Study';
 import { ArchitectureGuide } from './ArchitectureGuide';
 import { Icon, LoginNetwork } from './Icons';
@@ -90,11 +91,19 @@ function App() {
     setPage('live');
     setDraft(null);
   }
-  function newScenario() {
+  const [draftVersion, nextDraft] = useState(0);
+  const chooser = useRef<HTMLDialogElement>(null);
+  const [query, search] = useState('');
+  const [compact, layout] = useState(false);
+  const filtered = items.filter(s => s.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  function newScenario(blank: boolean) {
     return action(async () => {
       const template = await api<Scenario>('/scenarios/template');
       library();
-      setDraft(template);
+      nextDraft(v => v + 1);
+      setDraft(
+        blank ? { ...template, name: 'Escenario sin título', topology: { nodes: [], edges: [] } } : template
+      );
     });
   }
   return (
@@ -145,10 +154,12 @@ function App() {
             ).map(([key, label]) => (
               <button
                 key={key}
+                title={label}
+                aria-label={label}
                 disabled={busy || (key === 'live' && !run)}
                 aria-current={(draft ? key === 'editor' : page === key) ? 'page' : undefined}
                 onClick={() => {
-                  if (key === 'editor') void newScenario();
+                  if (key === 'editor') chooser.current?.showModal();
                   else {
                     library();
                     setPage(key);
@@ -156,11 +167,52 @@ function App() {
                 }}
               >
                 <Icon name={key} />
-                {label}
+                <span>{label}</span>
               </button>
             ))}
           </nav>
         )}
+        <dialog ref={chooser} className="start-dialog" aria-labelledby="create-title">
+          <div className="lesson-titlebar">
+            <h2 id="create-title">Nuevo escenario</h2>
+            <button aria-label="Cerrar" onClick={() => chooser.current?.close()}>
+              ×
+            </button>
+          </div>
+          <div className="start-options">
+            <button
+              onClick={() => {
+                chooser.current?.close();
+                void newScenario(true);
+              }}
+            >
+              <Icon name="editor" />
+              <strong>Lienzo en blanco</strong>
+              <small>Construye tu propia arquitectura nodo a nodo.</small>
+            </button>
+            <button
+              onClick={() => {
+                chooser.current?.close();
+                void newScenario(false);
+              }}
+            >
+              <Icon name="external" />
+              <strong>Plantilla meteorológica</strong>
+              <small>Empieza con cuatro nodos conectados.</small>
+            </button>
+            <button
+              onClick={() => {
+                chooser.current?.close();
+                library();
+                setPage('guide');
+              }}
+            >
+              <Icon name="guide" />
+              <strong>Elegir una práctica</strong>
+              <small>Explora las arquitecturas de la guía.</small>
+            </button>
+          </div>
+        </dialog>
         <div className="view">
           <Suspense fallback={<p>Cargando…</p>}>
             {loading ? (
@@ -213,6 +265,7 @@ function App() {
               <Experiments key={page} compareMode={page === 'compare'} back={library} />
             ) : draft ? (
               <Editor
+                key={draftVersion}
                 scenario={draft}
                 simulate={async saved => {
                   setDraft(saved);
@@ -222,6 +275,7 @@ function App() {
                 back={library}
                 done={() => {
                   library();
+                  search('');
                   void action(refresh);
                 }}
               />
@@ -242,57 +296,110 @@ function App() {
               <section className="workspace library">
                 <div className="heading">
                   <h1>Mis escenarios</h1>
+                  <button className="primary" disabled={busy} onClick={() => chooser.current?.showModal()}>
+                    + Crear escenario
+                  </button>
                 </div>
-                {items.length === 0 && (
-                  <p>Tu biblioteca está vacía. Crea un escenario para probar la topología meteorológica.</p>
-                )}
-                {items.map(s => (
-                  <article key={s.id}>
-                    <div>
-                      <h2>{s.name}</h2>
+                {!items.length ? (
+                  <div className="empty-shelf">
+                    <Icon name="editor" />
+                    <h2>Tu primer escenario</h2>
+                    <p>Construye una arquitectura o abre una práctica para experimentar con ella.</p>
+                    <button onClick={() => setPage('guide')}>Explorar la guía</button>
+                  </div>
+                ) : (
+                  <>
+                    <div className="shelf-tools">
+                      <input
+                        type="search"
+                        aria-label="Buscar escenario"
+                        placeholder="Buscar escenario"
+                        value={query}
+                        onChange={e => search(e.target.value)}
+                      />
                       <small>
-                        {s.topology.nodes.length} componentes · {s.topology.edges.length} conexiones
+                        {filtered.length} de {items.length}
                       </small>
+                      <div className="switch-layout">
+                        <button aria-pressed={!compact} onClick={() => layout(false)}>
+                          Galería
+                        </button>
+                        <button aria-pressed={compact} onClick={() => layout(true)}>
+                          Lista
+                        </button>
+                      </div>
                     </div>
-                    <div className="actions">
-                      <button
-                        disabled={busy}
-                        onClick={() =>
-                          action(async () => setDraft(await api<Scenario>('/scenarios/' + s.id)))
-                        }
-                      >
-                        Editar
-                      </button>
-                      <button
-                        disabled={busy}
-                        onClick={() =>
-                          action(async () => {
-                            await api('/scenarios/' + s.id + '/duplicate', 'POST');
-                            await refresh();
-                          })
-                        }
-                      >
-                        Duplicar
-                      </button>
-                      <button
-                        disabled={busy}
-                        onClick={() =>
-                          action(async () => {
-                            if (confirm('¿Eliminar ' + s.name + '?')) {
-                              await api('/scenarios/' + s.id, 'DELETE');
-                              await refresh();
-                            }
-                          })
-                        }
-                      >
-                        Eliminar
-                      </button>
-                      <button disabled={busy} onClick={() => action(() => simulate(s))}>
-                        Simular
-                      </button>
+                    {!filtered.length && <p>No hay escenarios con ese nombre.</p>}
+                    <div className={compact ? 'shelf compact' : 'shelf'}>
+                      {filtered.map(s => (
+                        <article key={s.id}>
+                          <TopologyPreview graph={s.topology} />
+                          <div className="scenario-info">
+                            <h2>{s.name}</h2>
+                            <small>
+                              {s.topology.nodes.length} nodos · {s.topology.edges.length} enlaces ·{' '}
+                              {s.config.maxSimulationSeconds} s
+                            </small>
+                          </div>
+                          <div className="scenario-tools">
+                            <button
+                              disabled={busy}
+                              onClick={() =>
+                                action(async () => setDraft(await api<Scenario>('/scenarios/' + s.id)))
+                              }
+                            >
+                              Editar
+                            </button>
+                            <button
+                              className="primary"
+                              disabled={busy}
+                              onClick={() => action(() => simulate(s))}
+                            >
+                              <Icon name="live" /> Simular
+                            </button>
+                            <details
+                              name="scenario-menu"
+                              onKeyDown={e => {
+                                if (e.key === 'Escape') e.currentTarget.open = false;
+                              }}
+                              onBlur={e => {
+                                if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;
+                              }}
+                            >
+                              <summary aria-label={'Más opciones de ' + s.name}>•••</summary>
+                              <div onClick={e => e.currentTarget.closest('details')?.removeAttribute('open')}>
+                                <button
+                                  disabled={busy}
+                                  onClick={() =>
+                                    action(async () => {
+                                      await api('/scenarios/' + s.id + '/duplicate', 'POST');
+                                      await refresh();
+                                    })
+                                  }
+                                >
+                                  Duplicar
+                                </button>
+                                <button
+                                  disabled={busy}
+                                  onClick={() =>
+                                    action(async () => {
+                                      if (confirm('¿Eliminar ' + s.name + '?')) {
+                                        await api('/scenarios/' + s.id, 'DELETE');
+                                        await refresh();
+                                      }
+                                    })
+                                  }
+                                >
+                                  Eliminar
+                                </button>
+                              </div>
+                            </details>
+                          </div>
+                        </article>
+                      ))}
                     </div>
-                  </article>
-                ))}
+                  </>
+                )}
               </section>
             )}
           </Suspense>

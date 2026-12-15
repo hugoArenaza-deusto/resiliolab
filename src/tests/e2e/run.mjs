@@ -93,13 +93,18 @@ async function validateArchitectures(client) {
     ['Soporte · Incidencias prioritarias', m => assert.ok(m.nodes.desk.visits > 0 && m.queueRejected > 0)]
   ];
   await page.getByRole('button', {name:'Estudio', exact:true}).click();
-  const cards = page.locator('.study article');
-  assert.deepEqual(await cards.locator('h2').allTextContents(),
-    ['Generador', 'Gateway', 'Microservicio', 'Base de datos', 'Caché', 'API externa']);
-  for (const card of await cards.all()) {
-    await card.locator('summary').click();
-    assert.ok(await card.locator('details p').isVisible());
+  const nodes = page.locator('.study-map button');
+  assert.equal(await nodes.count(),6);
+  for (const node of await nodes.all()) {
+    await node.click();
+    assert.equal(await page.locator('.study-copy h2').innerText(),await node.innerText());
+    assert.ok(await page.locator('.study-copy h3').innerText());
   }
+  await page.getByLabel('Ejemplo de petición').selectOption('hit');
+  await page.getByRole('button',{name:'Seguir petición'}).click();
+  await page.getByText(/La caché ya tiene la respuesta/).waitFor();
+  assert.equal(await page.locator('.study-copy h2').innerText(), 'Caché');
+  console.log('UI-29 · seis nodos y recorrido de acierto en caché');
   await page.getByRole('button', {name:'Practicar en la guía de arquitecturas'}).click();
   const practices = page.locator('.guide article');
   assert.equal(await practices.count(), 10);
@@ -343,6 +348,10 @@ try {
     const page = await a.ctx.newPage();
     await page.goto(base);
     await page.getByRole('button', {name:'Mis experimentos'}).click();
+    await page.getByLabel('Buscar experimento').fill('Copia privada');
+    await page.locator('.record-plot svg').waitFor();
+    assert.equal(await page.locator('.record-list button').count(),1);
+    console.log('UI-28 · búsqueda y gráfica de la grabación');
     await page.locator('article').filter({hasText:'Copia privada'}).getByRole('button', {name:'Reproducir'}).click();
     await page.getByText('Se completaron ' + replay.summary.completed + ' de ' + replay.summary.generated + ' solicitudes', {exact:true}).waitFor();
     await page.getByRole('button', {name:'Desde el inicio'}).click();
@@ -401,6 +410,14 @@ try {
     await p.getByRole('button', {
       name: 'Nuevo escenario'
     }).click();
+    await p.getByRole('button',{name:/Lienzo en blanco/}).click();
+    await p.locator('.blank-hint').waitFor();
+    await p.getByRole('button',{name:'Generador',exact:true}).click();
+    await p.locator('.react-flow__node').first().waitFor();
+    await p.getByRole('button',{name:'Nuevo escenario',exact:true}).click();
+    await p.getByRole('button',{name:/Plantilla meteorológica/}).click();
+    await p.locator('.react-flow__node[data-id="service"]').waitFor();
+    console.log('UI-30 · lienzo en blanco, primer nodo y plantilla');
     await p.getByLabel('Nombre', {
       exact: true
     }).fill('Original');
@@ -439,6 +456,17 @@ try {
     await p.getByRole('heading', {
       name: 'Original'
     }).waitFor();
+    await p.getByRole('button',{name:'Lista',exact:true}).click();
+    await p.getByLabel('Buscar escenario').fill('sin resultados');
+    assert.equal(await p.locator('.shelf article').count(),0);
+    await p.getByLabel('Buscar escenario').fill('original');
+    await p.getByRole('button',{name:'Galería',exact:true}).click();
+    assert.equal(await p.locator('.shelf .topology-preview').count(),1);
+    await p.locator('.scenario-tools summary').click();
+    assert.ok(await p.getByRole('button',{name:'Duplicar'}).isVisible());
+    await p.keyboard.press('Escape');
+    assert.equal(await p.locator('.scenario-tools details[open]').count(),0);
+    console.log('UI-27 · galería, búsqueda, lista y menú');
     const [original] = await a.request('GET', '/scenarios');
     assert.ok(original.topology.edges.some(edge =>
       edge.source === 'service' && original.topology.nodes.some(node =>

@@ -45,3 +45,5 @@ La guía de arquitecturas ofrece tres escenarios de aprendizaje. El inspector pe
 2026-12-15T22:35:54+01:00 · UI-23 y UI-24 · TESTING. Galería de diez prácticas y comparación sincronizada de dos grabaciones. Aceptación automática superada. Revisión visual pendiente en docs/validacion-e2e.md. Véase docs/progreso/M8.md.
 
 2026-12-15T22:41:56+01:00 · UI-25 y UI-26 · TESTING. Diferencias agrupadas y recorridos ampliados. Aceptación automática superada. Revisión visual pendiente en docs/validacion-e2e.md.
+
+2026-12-15T22:55:25+01:00 · UI-27 a UI-30 · TESTING. Propuesta visual sin commit sobre 4b4d431. Dos aceptaciones automáticas superadas. Pendiente la revisión de Hugo en docs/validacion-e2e.md.

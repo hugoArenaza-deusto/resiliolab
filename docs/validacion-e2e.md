@@ -9,11 +9,13 @@ Marca una casilla después de observar el resultado. Si falla, apunta el escenar
 - [ ] Abrir localhost:8080, registrarse, cerrar sesión y volver a entrar. Una contraseña incorrecta muestra un error. La correcta recupera la biblioteca.
 - [ ] Alternar Claro y Oscuro. Revisar legibilidad de nodos, conexiones, botones y gráficos en editor, directo y comparación.
 - [ ] Abrir cada una de las cinco aplicaciones en **Guía de arquitecturas**. Comprobar el nombre, las conexiones y el ejercicio. Guardar y volver a **Mis escenarios**. Reabrir tras refrescar.
-- [ ] Crear un escenario. Añadir componentes pulsando y arrastrando, moverlos, cambiar la etiqueta y conectar desde los selectores y desde el lienzo.
+- [ ] UI-27 · Alternar entre galería y lista, buscar por nombre, abrir el menú de tres puntos y cerrarlo con Escape.
+- [ ] UI-28 · Buscar y ordenar grabaciones. Contrastar la gráfica y las cifras de una finalizada con su reproducción. Revisar la selección en móvil.
+- [ ] UI-30 · Abrir un lienzo en blanco, la plantilla meteorológica y la guía desde Nuevo escenario. Añadir componentes pulsando y arrastrando, moverlos, cambiar la etiqueta y conectar desde los selectores y desde el lienzo.
 - [ ] En Fútbol, seleccionar Marcadores y abrir «¿Para qué sirve este nodo?». Cambiar Plazas a 5, consultar las ayudas de Plazas y Réplicas con «?» y confirmar que sigue indicando 5. Seleccionar Resultados recientes y comprobar que la ayuda de política de caché distingue LRU de FIFO.
-- [ ] En un escenario nuevo añadir una API externa. Hacer clic derecho en Weather y elegir Conectar. Solo la API nueva debe tener el contorno discontinuo. Cancelar con Escape y repetir pulsando en el destino. Confirmar que aparece el enlace y ya no se ofrece duplicarlo.
+- [ ] En la plantilla meteorológica añadir una API externa. Hacer clic derecho en Weather y elegir Conectar. Solo la API nueva debe tener el contorno discontinuo. Cancelar con Escape y repetir pulsando en el destino. Confirmar que aparece el enlace y ya no se ofrece duplicarlo.
 - [ ] Abrir el menú del destino, editar su etiqueta y elegir Quitar nodo. Deben desaparecer el componente y su enlace. Probar también Conectar desde aquí en el inspector.
-- [ ] Entrar en Estudio, localizar los seis nodos y desplegar sus ejemplos. Comprobar que «Practicar en la guía de arquitecturas» abre las prácticas.
+- [ ] UI-29 · En Estudio explorar los seis nodos. Seguir una primera consulta hasta la base de datos, repetir con acierto de caché y probar la ruta externa. Comprobar que «Practicar en la guía de arquitecturas» abre las prácticas.
 - [ ] En la guía desplegar las prácticas de Comercio y Streaming. Identificar dónde compiten las dos aplicaciones y qué decide el gateway. Comparar las plazas, réplicas y tiempos indicados con las propiedades del editor.
 - [ ] Probar una conexión duplicada, incompatible y un ciclo entre servicios. El editor debe explicar el rechazo. Quitar un nodo y verificar que desaparecen sus conexiones.
 - [ ] Probar la validación con cero plazas o con el final del pico anterior a su inicio. Corregir y guardar.
@@ -54,7 +56,7 @@ Marca una casilla después de observar el resultado. Si falla, apunta el escenar
 - [ ] En una copia, cambiar la API a Simulado. Verificar que se puede modificar el tiempo de servicio y cambiar la velocidad.
 - [ ] UI-20 · Dejar que termine por tiempo. Mantener la vista en directo abierta 68 segundos. Pulsar Guardar experimento y esperar Experimento guardado. Comprobar en Mis experimentos que solo hay una copia y que la reproducción incluye el inicio y las métricas finales.
 - [ ] UI-20 · Pulsar Volver a simular, pausar, reanudar y pulsar Finalizar. Intentar volver a simular sin guardar y cancelar el aviso. Guardar y comprobar que el segundo resultado tiene su propia entrada.
-- [ ] Pulsar Guardar experimento en marcha, finalizar y abrir Mis experimentos. Esperar FINALIZED y reproducir. Mover el selector y comprobar muestras y eventos.
+- [ ] Pulsar Guardar experimento en marcha, finalizar y abrir Mis experimentos. Esperar al estado Finalizado y reproducir. Mover el selector y comprobar muestras y eventos.
 - [ ] UI-21 · Reproducir una ejecución con un pico y una caída. Comprobar que completadas, fallidas o rechazadas y en curso suman todas las generadas. Verificar los motivos de los fallos.
 - [ ] UI-21 · Pulsar Desde el inicio, pausar, mover el selector y volver al final. El balance superior no cambia. La línea vertical y los datos del instante avanzan juntos. Alternar entre las dos gráficas y comprobar qué ocurre al faltar respuestas.
 - [ ] UI-21 · Elegir una caída en la cronología. Abrir la actividad por nodo y comprobar el estado de la primera muestra posterior. Si hubo cola, saltar al máximo observado y localizar dónde se acumularon las solicitudes. Repetir con ancho de móvil.
