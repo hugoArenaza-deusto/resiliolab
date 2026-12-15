@@ -12,7 +12,7 @@ Actualizado 2026-11-24T16:39:11+01:00 (Europe/Madrid). M1, M2 y M3 aceptados en 
 | M5 · Evidencia y replay | DONE | [Persistencia y ciclo de grabación](docs/progreso/M5.md) |
 | M6 · Integración | DONE · v1.0.0-rc.1 | [Matriz verificada](docs/progreso/M6.md) |
 | M7 · Estabilización | DONE · candidata revisada | [Arranque, seguridad y demo](docs/progreso/M7.md) |
-| M8 · Entrega | Paquete preparado · TESTING y publicación pendientes | [Cierre técnico](docs/progreso/M8.md) |
+| M8 · Entrega | Publicado · TESTING pendiente de revisión personal | [Cierre técnico](docs/progreso/M8.md) |
 
 La primera aceptación detectó una etiqueta ambigua en el editor. La segunda pasó las 20 pruebas unitarias e integró registro, edición, control de SimPy, dos cuentas, aislamiento de WebSocket, Open-Meteo y persistencia tras reinicio. La matriz y el estado de las pruebas transversales están en [el roadmap](docs/roadmap.md).
 
@@ -57,3 +57,5 @@ La guía de arquitecturas ofrece tres escenarios de aprendizaje. El inspector pe
 2026-12-15T23:32:39+01:00 · UI-33 · TESTING. Ejemplos de las 14 conexiones y comportamiento con varias salidas. Pendiente revisión didáctica.
 
 2026-12-15T23:38:09+01:00 · UI-34 · TESTING. Editor con destinos resaltados y conexión rápida. Verificado en Chromium, pendiente revisión visual.
+
+2026-12-15T23:42:24+01:00 · M8-04 y M8-05 · PDF, ZIP y repositorio público. Aceptación técnica superada. Pendiente presentación de la entrega en el campus.

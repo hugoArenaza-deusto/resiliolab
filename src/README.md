@@ -15,6 +15,12 @@ Abre http://localhost:8080, crea una cuenta y entra en **Guía de arquitecturas*
 
 Para comparar dos variantes, guarda cada ejecución y espera a que ambas finalicen. En **Comparar laboratorios**, selecciona A y B y pulsa **Comparar**. Las dos grabaciones comparten los controles de tiempo y velocidad. El balance inferior resume el periodo elegido sin repetir las consultas externas.
 
+## Reproducir la demostración de la presentación
+
+Abre **Guía de arquitecturas → Tienda · Rutas por clave** en el editor. Establece la duración en 5 segundos. Selecciona la línea de Entrada a Pagos, fija la probabilidad de fallo en el 100 % y pulsa **Guardar y simular**. En **Enlaces**, comprueba que las consultas del catálogo siguen pasando por la caché. Los envíos todavía en tránsito al finalizar cuentan como intentos.
+
+Para crear otro escenario desde cero, selecciona el nodo de origen. La paleta indica qué tipos son compatibles. Pulsa **+** sobre un destino resaltado del lienzo para añadir un enlace. El editor excluye ciclos y duplicados.
+
 ## Servicios y dependencias
 
 Compose inicia PostgreSQL 16, el motor Python con FastAPI, SimPy y Alembic, el integrador meteorológico Node.js, el cliente React compilado con Vite y servido por nginx, y el gateway Node.js que publica HTTP y WebSocket. El contenedor del motor ejecuta las migraciones al arrancar. PostgreSQL conserva cuentas, sesiones, escenarios y experimentos en el volumen pgdata.
@@ -51,3 +57,9 @@ El gateway simulado conserva el reparto por turnos y por menor carga. En **Por p
 El generador también puede enviar a una API externa. El gateway admite otros gateways, cachés y APIs externas, además de microservicios. Una caché puede consultar a un microservicio. Los ciclos siguen prohibidos. Se requiere un generador y al menos un microservicio o API externa.
 
 En directo, **Enlaces** cuenta intentos, fallos y vencimientos por trayecto. El porcentaje usa todos los envíos del mismo origen. Las líneas resaltadas con latencia y porcentaje indican condiciones configuradas. En **Paquetes** se distingue un fallo de enlace de una entrega al destino. En la reproducción puedes consultar la actividad por enlace si la grabación incluye esas métricas.
+
+## Estrategia de despliegue
+
+El prototipo se ejecuta en local. Para una prueba en la nube se propone una máquina virtual con Docker Compose y un proxy HTTPS en el mismo host. El proxy enviaría el tráfico a 127.0.0.1:8080, incluidas las conexiones WebSocket de /ws. Se configuraría PUBLIC_ORIGIN con el origen HTTPS externo y COOKIE_SECURE=true. PostgreSQL permanecería en la red privada.
+
+Antes de actualizar, se haría una copia de PostgreSQL y se comprobaría la restauración en una base aislada. Tras el despliegue se verificarían /api/health y una simulación corta. El motor mantiene las ejecuciones activas en memoria, por lo que conviene esperar a que terminen antes de reiniciarlo.
