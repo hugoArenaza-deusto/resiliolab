@@ -1,7 +1,9 @@
+import type { Graph } from './editorStore';
 import type { Packet } from './liveModel';
 import { packetStates } from './liveModel';
 
 export function PacketInspector({
+  graph,
   packetCount,
   weatherPacket,
   number,
@@ -13,6 +15,7 @@ export function PacketInspector({
   active,
   nodeName
 }: {
+  graph: Graph;
   packetCount: number;
   weatherPacket?: number | null;
   number: number;
@@ -101,6 +104,16 @@ export function PacketInspector({
                 <strong>
                   Clave {packet.payload.key} · prioridad {packet.payload.priority}
                 </strong>
+                {packet.transfers?.map((t, i) => {
+                  const e = graph.edges.find(x => x.source === t.source && x.target === t.target);
+                  return (
+                    <p key={i}>
+                      {nodeName(t.source)} → {nodeName(t.target)} · {e?.latencyMs ?? 0} ms ·{' '}
+                      {e?.failurePct ?? 0} % de fallo ·{' '}
+                      {t.result === 'delivered' ? 'Entregado' : packetStates[t.result]}
+                    </p>
+                  );
+                })}
                 {packet.payload.weather?.map((result, index) => (
                   <div key={index}>
                     <p>

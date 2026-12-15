@@ -58,6 +58,40 @@
           ],
           "title": "Kind",
           "type": "string"
+        },
+        "latencyMs": {
+          "default": 0,
+          "maximum": 5000,
+          "minimum": 0,
+          "title": "Latencyms",
+          "type": "integer"
+        },
+        "failurePct": {
+          "default": 0,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Failurepct",
+          "type": "number"
+        },
+        "weight": {
+          "default": 1,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Weight",
+          "type": "integer"
+        },
+        "routeKey": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9_-]{1,64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Routekey"
         }
       },
       "required": [
@@ -132,7 +166,9 @@
           "default": "ROUND_ROBIN",
           "enum": [
             "ROUND_ROBIN",
-            "LEAST_CONNECTIONS"
+            "LEAST_CONNECTIONS",
+            "WEIGHTED",
+            "BY_KEY"
           ],
           "title": "Balancepolicy",
           "type": "string"

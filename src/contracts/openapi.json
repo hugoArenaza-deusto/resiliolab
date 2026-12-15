@@ -1319,6 +1319,39 @@
               "lookup"
             ],
             "title": "Kind"
+          },
+          "latencyMs": {
+            "type": "integer",
+            "maximum": 5000.0,
+            "minimum": 0.0,
+            "title": "Latencyms",
+            "default": 0
+          },
+          "failurePct": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Failurepct",
+            "default": 0
+          },
+          "weight": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Weight",
+            "default": 1
+          },
+          "routeKey": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,64}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Routekey"
           }
         },
         "additionalProperties": false,
@@ -1622,7 +1655,9 @@
             "type": "string",
             "enum": [
               "ROUND_ROBIN",
-              "LEAST_CONNECTIONS"
+              "LEAST_CONNECTIONS",
+              "WEIGHTED",
+              "BY_KEY"
             ],
             "title": "Balancepolicy",
             "default": "ROUND_ROBIN"
@@ -1823,6 +1858,13 @@
             },
             "type": "array",
             "title": "Hops"
+          },
+          "transfers": {
+            "items": {
+              "$ref": "#/components/schemas/Transfer"
+            },
+            "type": "array",
+            "title": "Transfers"
           }
         },
         "additionalProperties": false,
@@ -1835,7 +1877,8 @@
           "started",
           "updated",
           "state",
-          "hops"
+          "hops",
+          "transfers"
         ],
         "title": "Packet"
       },
@@ -2515,6 +2558,35 @@
           "edges"
         ],
         "title": "Topology"
+      },
+      "Transfer": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "delivered",
+              "timedOut",
+              "linkFailed"
+            ],
+            "title": "Result"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source",
+          "target",
+          "result"
+        ],
+        "title": "Transfer"
       },
       "ValidationError": {
         "properties": {

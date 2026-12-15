@@ -1,4 +1,6 @@
 export type Metrics = {
+  links?: Record<string, { attempts: number; failed: number; timeouts: number }>;
+  linkFailed?: number;
   packetCount?: number;
   weatherPacket?: number | null;
   traffic?: Record<string, string[]>;
@@ -50,6 +52,7 @@ export type Packet = {
   updated: number;
   state: string;
   hops: string[];
+  transfers?: { source: string; target: string; result: 'delivered' | 'timedOut' | 'linkFailed' }[];
   payload: {
     key: string;
     priority: number;
@@ -71,6 +74,7 @@ export const packetStates: Record<string, string> = {
   inFlight: 'En curso',
   completed: 'Completado',
   rateLimited: 'Rechazado por límite',
+  linkFailed: 'Fallo de enlace',
   componentFailed: 'Fallo de componente',
   queueRejected: 'Cola llena',
   circuitOpen: 'Circuito abierto',

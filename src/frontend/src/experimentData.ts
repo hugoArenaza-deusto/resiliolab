@@ -25,6 +25,7 @@ const reasons = [
   ['rateLimited', 'bloqueadas en la entrada por el límite de tráfico o la protección del proveedor'],
   ['queueRejected', 'rechazadas porque la cola estaba llena'],
   ['timedOut', 'sin respuesta dentro del plazo de 3 segundos'],
+  ['linkFailed', 'perdidas por un fallo de enlace'],
   ['componentFailed', 'fallidas por un problema en un componente'],
   ['circuitOpen', 'bloqueadas por el circuito de protección de una dependencia']
 ] as const;
@@ -66,8 +67,10 @@ export function describe(event: Event, scenario: Scenario) {
 export const seconds = (t: number) => t.toLocaleString('es-ES', { maximumFractionDigits: 2 }) + ' s';
 
 export function outcome(total: Metrics) {
-  const losses = reasons.filter(([key]) => total[key] > 0).sort(([a], [b]) => total[b] - total[a]);
-  const lost = losses.reduce((sum, [key]) => sum + total[key], 0);
+  const losses = reasons
+    .filter(([key]) => (total[key] ?? 0) > 0)
+    .sort(([a], [b]) => (total[b] ?? 0) - (total[a] ?? 0));
+  const lost = losses.reduce((sum, [key]) => sum + (total[key] ?? 0), 0);
   const pending = total.generated - total.completed - lost;
   return { losses, lost, pending, rate: total.generated ? total.completed / total.generated : null };
 }

@@ -75,3 +75,10 @@ Marca una casilla después de observar el resultado. Si falla, apunta el escenar
 - [ ] Volver a localhost tras la suite. Deben seguir disponibles los escenarios privados de tu cuenta y las cinco plantillas de la guía.
 
 **Resultado** ______  **Registro o capturas** ______  **Incidencias y pasos para reproducir** ______
+
+- [ ] NET-01 · En Tienda subir el fallo de Entrada a Pagos al 100 %. Verificar el paquete 3 y comprobar que el catálogo sigue disponible. Repetir con dos claves duplicadas y comprobar el rechazo al guardar.
+- [ ] NET-02 · En Despliegue gradual comparar pesos 9 y 1 con 1 y 1. Guardar y abrir Actividad de los enlaces. Probar también un enlace de 3000 ms y revisar los vencimientos.
+- [ ] UI-31 · En Estudio abrir Rutas y enlaces. Alternar entre pagos y catalogo por clave. Probar pérdida del 100 % y luego latencia de 3000 ms. Revisar la lectura de las dos ramas en móvil y escritorio.
+- [ ] UI-32 · En Nodos y recorridos seleccionar Gateway y después Base de datos. Comprobar que los destinos marcados pasan de tres a ninguno y que se puede seleccionar cualquier nodo atenuado.
+- [ ] UI-33 · En Estudio comparar Generador con API externa y con Microservicio. Revisar la diferencia entre el reparto del gateway y las consultas en orden del microservicio.
+- [ ] UI-34 · Seleccionar Generador en el editor. Comprobar destinos en verde y conectar dos con +. Revisar el encuadre y comprobar que pulsar un nodo cambia sus propiedades visibles sin crear enlaces.

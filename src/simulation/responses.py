@@ -38,6 +38,12 @@ class PacketPayload(Contract):
     weather: list[dict] | None = None
 
 
+class Transfer(Contract):
+    source: str
+    target: str
+    result: Literal["delivered", "timedOut", "linkFailed"]
+
+
 class Packet(Contract):
     id: int
     payload: PacketPayload
@@ -47,6 +53,7 @@ class Packet(Contract):
     updated: float
     state: str
     hops: list[str]
+    transfers: list[Transfer]
 
 
 class Receipt(Contract):

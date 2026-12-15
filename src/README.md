@@ -41,3 +41,13 @@ La primera consulta debe devolver database igual a ok. La segunda describe los e
 ## Aceptación
 
 Ejecuta `./scripts/acceptance.sh`. Construye un despliegue temporal, ejecuta las pruebas de servicios y recorre la aplicación con Chromium. Reinicia su propia base de datos para verificar persistencia. El resultado se guarda en test-results/. En el repositorio completo encontrarás la checklist manual en docs/validacion-e2e.md.
+
+## Rutas y enlaces
+
+En **Guía de arquitecturas → Rutas y enlaces**, prueba **Tienda · Rutas por clave** o **Despliegue gradual**. En el editor pulsa una línea o elige el enlace en el inspector. La latencia de ida admite de 0 a 5000 ms y consume el plazo total de 3 segundos. Si queda tiempo, se aplica la probabilidad de fallo (0 a 100 %). Ambos valores empiezan en cero.
+
+El gateway simulado conserva el reparto por turnos y por menor carga. En **Por pesos** asigna entre 1 y 100 a cada enlace. Con pesos 3 y 1 cada petición tiene un 75 % de probabilidad de tomar la primera salida. En **Por clave** usa las claves del generador, sin repetirlas entre salidas. Deja una sola salida sin clave para el resto. En ambos modos nuevos el microservicio decide el reparto entre sus réplicas.
+
+El generador también puede enviar a una API externa. El gateway admite otros gateways, cachés y APIs externas, además de microservicios. Una caché puede consultar a un microservicio. Los ciclos siguen prohibidos. Se requiere un generador y al menos un microservicio o API externa.
+
+En directo, **Enlaces** cuenta intentos, fallos y vencimientos por trayecto. El porcentaje usa todos los envíos del mismo origen. Las líneas resaltadas con latencia y porcentaje indican condiciones configuradas. En **Paquetes** se distingue un fallo de enlace de una entrega al destino. En la reproducción puedes consultar la actividad por enlace si la grabación incluye esas métricas.

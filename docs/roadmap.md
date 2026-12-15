@@ -218,3 +218,9 @@ Verificación local de UI-07 a UI-11: 26 pruebas de motor, contratos, autorizaci
 - [x] UI-28 · Buscar y ordenar grabaciones y consultar su rendimiento antes de reproducirlas. Chromium verificó búsqueda, gráfica y reproducción en test-results/acceptance-20261215T225106-gTfViE.log. Se comprobó el orden por fecha con datos controlados.
 - [x] UI-29 · Explorar seis nodos y seguir tres recorridos didácticos. Chromium comprobó los seis tipos y el acierto de caché en test-results/acceptance-20261215T225237-72LqRG.log. Las tres rutas se revisaron también a 390 px.
 - [x] UI-30 · Empezar desde cero, plantilla o guía y editar con paleta e inspector. Chromium probó el lienzo vacío, la plantilla, el arrastre, las conexiones y las prácticas en test-results/acceptance-20261215T225237-72LqRG.log.
+- [x] NET-01 · Ampliar cinco conexiones y enrutar por clave y por pesos. Validar ciclos y claves. Evidencia en src/simulation/test_links.py y test-results/acceptance-20261215T231119-6fEY4i.log.
+- [x] NET-02 · Configurar latencia y pérdidas, inspeccionar tráfico y conservar métricas en la reproducción. Dos prácticas en Rutas y enlaces. Prueba de persistencia con pesos 3 y 1 en docs/progreso/M8.md.
+- [x] UI-31 · Estudio con dos ramas y cuatro políticas. Chromium verificó la reserva por clave, pérdida y vencimiento a 390 px en test-results/acceptance-20261215T232256-xe0yLY.log.
+- [x] UI-32 · Destinos resaltados y nodos incompatibles atenuados en Estudio. Pruebas en src/tests/e2e/run.mjs y verificación de los tres recorridos en docs/progreso/M8.md.
+- [x] UI-33 · Cuándo usar cada conexión y qué implican varias salidas. Chromium verificó 14 ejemplos en el bloque de Estudio de src/tests/e2e/run.mjs. Véase docs/progreso/M8.md.
+- [x] UI-34 · Resaltar destinos y conectar con + al editar. Chromium verificó selección, creación y exclusión de duplicados en src/tests/e2e/run.mjs. Evidencia en docs/progreso/M8.md.

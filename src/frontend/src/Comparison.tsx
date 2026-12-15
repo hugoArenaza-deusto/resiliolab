@@ -6,6 +6,8 @@ import { fields } from './NodeField';
 import { describe, outcome, samplesFor, seconds, type Result } from './experimentData';
 
 const names: Record<string, string> = {
+  BY_KEY: 'Por clave',
+  WEIGHTED: 'Por pesos',
   RANDOM: 'Aleatorio',
   PERIODIC: 'Periódico',
   SIMULATED: 'Simulado',
@@ -61,6 +63,18 @@ function changes(a: Result, b: Result) {
       if (JSON.stringify(x[key]) !== JSON.stringify(y[key]))
         nodes.push([label + ' · ' + fields[key].title, display(x[key]), display(y[key])]);
     }
+  }
+  for (const a of left.topology.edges) {
+    const b = right.topology.edges.find(e => e.source === a.source && e.target === a.target);
+    if (!b) continue;
+    const label = first.get(a.source)?.label + ' → ' + first.get(a.target)?.label;
+    const compare = (field: string, x: string | number, y: string | number) => {
+      if (x !== y) nodes.push([label + ' · ' + field, String(x), String(y)]);
+    };
+    compare('Latencia (ms)', a.latencyMs ?? 0, b.latencyMs ?? 0);
+    compare('Fallo (%)', a.failurePct ?? 0, b.failurePct ?? 0);
+    compare('Peso', a.weight ?? 1, b.weight ?? 1);
+    compare('Clave', a.routeKey ?? 'Resto', b.routeKey ?? 'Resto');
   }
   const routes = (s: typeof left) => s.topology.edges.map(e => [e.source, e.target, e.kind]);
   const wiring = JSON.stringify(routes(left)) !== JSON.stringify(routes(right));

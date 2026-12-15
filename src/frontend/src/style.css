@@ -2511,3 +2511,167 @@ main:has(.editor) {
 .editor .canvas .react-flow__edge-path {
   stroke-width: 1.75;
 }
+.editor .react-flow__edge {
+  cursor: pointer;
+}
+.live .impaired-link:not(.packet-route) .react-flow__edge-path {
+  stroke: var(--alert);
+  stroke-width: 2.5;
+}
+.link-stats {
+  font-size: 0.92rem;
+  padding: 0.75rem;
+  max-height: 24rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.link-stats > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.5rem;
+  margin-top: 0.85rem;
+}
+.link-stats .lane-meter {
+  grid-column: 1/-1;
+}
+.link-loss {
+  color: var(--alert);
+}
+
+.study-switch {
+  margin: 1rem 0;
+}
+.route-controls {
+  border-top: 0;
+  border-bottom: 1px solid var(--panel-border);
+}
+.route-map > div {
+  position: relative;
+  display: grid;
+  place-items: center;
+  gap: 0.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  width: min(85%, 10rem);
+  padding: 0.6rem 0;
+  font-size: clamp(0.72rem, 2vw, 0.94rem);
+}
+.route-map > div:nth-of-type(-n + 2) {
+  grid-row: span 2;
+}
+.route-map > div svg {
+  color: var(--signal);
+  width: 1.6rem;
+  height: 1.6rem;
+}
+.route-map .received {
+  border-color: var(--accent);
+  background: var(--node);
+}
+.route-map .broken {
+  stroke: var(--alert);
+  stroke-dasharray: 4 4;
+  stroke-width: 3;
+}
+.route-error {
+  color: var(--alert);
+}
+.route-sliders {
+  display: grid;
+  align-content: center;
+  gap: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.route-sliders input {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+.route-map .preview-link {
+  vector-effect: non-scaling-stroke;
+}
+.study-map .possible {
+  stroke: var(--signal);
+  stroke-width: 2.5;
+}
+.study-map .study-target {
+  border-color: var(--signal);
+  background: color-mix(in srgb, var(--signal) 9%, var(--surface));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal) 13%, transparent);
+}
+.study-target::after {
+  content: '✓';
+  position: absolute;
+  top: -0.5rem;
+  right: -0.25rem;
+  border-radius: 50%;
+  width: 1.15rem;
+  line-height: 1.15rem;
+  background: var(--signal);
+  color: var(--surface);
+}
+.study-map button.study-muted:not(:hover, :focus-visible) {
+  color: var(--muted);
+  border-color: var(--border);
+  background: var(--canvas);
+  box-shadow: none;
+}
+.study-map button.study-muted:not(:hover, :focus-visible) svg {
+  color: inherit;
+  opacity: 0.6;
+}
+.study-destinations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.85rem 0;
+}
+.study-destinations button {
+  font-size: 0.86rem;
+  padding: 0.4rem 0.65rem;
+}
+.study-copy details {
+  margin-top: 1rem;
+  border-top: 1px solid var(--panel-border);
+  padding-top: 0.8rem;
+}
+.editor .palette button.compatible-kind,
+.editor .canvas .react-flow__node.link-available {
+  border-color: var(--signal);
+  background: color-mix(in srgb, var(--signal) 9%, var(--surface));
+}
+.editor .palette .compatible-kind svg,
+.editor .canvas .link-available svg {
+  color: var(--signal);
+}
+.editor .canvas .react-flow__node.link-available {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal) 18%, transparent);
+}
+.editor .quick-link {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: -13px;
+  right: -9px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+  color: var(--surface);
+  background: var(--signal);
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 0;
+}
+.editor .quick-link:hover {
+  transform: scale(1.12);
+}
+.connection-hint {
+  display: grid;
+  gap: 0.55rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--panel-border);
+}

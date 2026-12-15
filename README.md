@@ -58,3 +58,7 @@ Para desarrollar en un entorno local con Node 22.18+ y Python 3.12, instala las 
 La [guía de demostración](docs/demo.md) detalla el recorrido A/B, el fallback meteorológico y la copia y restauración en una base independiente.
 
 [Instalación desde src](src/README.md) · [Checklist de validación manual](docs/validacion-e2e.md)
+
+## Rutas y enlaces
+
+En la guía, prueba **Tienda · Rutas por clave** y **Despliegue gradual**. Selecciona una conexión en el editor para cambiar la latencia o la probabilidad de fallo. Consulta [las reglas de reparto y las métricas por enlace](src/README.md#rutas-y-enlaces).

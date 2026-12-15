@@ -40,7 +40,8 @@ const topics = [
   'Open-Meteo en tiempo real',
   'Caché y consultas repetidas',
   'Capacidad y reparto de carga',
-  'Fallos en cadena'
+  'Fallos en cadena',
+  'Rutas y enlaces'
 ] as const;
 type Lesson = {
   scenario: Scenario;
@@ -384,6 +385,69 @@ export const lessons: Lesson[] = [
     flow: 'Compra consulta inventario, solicita el pago y registra el pedido.',
     exercise:
       'Degrada solo la pasarela de pago. Sigue un paquete para ver si llega a Pedidos y observa los timeouts. Inventario y pagos son proveedores simulados con tiempos de servicio independientes.'
+  },
+  {
+    scenario: {
+      name: 'Tienda · Rutas por clave',
+      config: { seed: 42, maxSimulationSeconds: 30 },
+      topology: {
+        nodes: [
+          { ...clients, requestKeys: ['catalogo', 'catalogo', 'pago'] },
+          { ...node('entry', 'Entrada', 'gateway', 200, 100, 2), balancePolicy: 'BY_KEY' },
+          node('cache', 'Catálogo reciente', 'cache', 400, 20, 2),
+          node('products', 'Productos', 'service', 600, 20, 45),
+          node('pay', 'Pagos', 'external', 400, 180, 90)
+        ],
+        edges: [
+          edge('clients', 'entry', 'route'),
+          { ...edge('entry', 'cache', 'route'), routeKey: 'catalogo' },
+          edge('cache', 'products', 'dependency'),
+          { ...edge('entry', 'pay', 'route'), latencyMs: 60, failurePct: 10 }
+        ]
+      }
+    },
+    topic: 'Rutas y enlaces',
+    question: '¿Puede seguir funcionando el catálogo cuando falla el enlace de pagos?',
+    flow: 'Entrada dirige catalogo a la caché. El resto de claves van a Pagos.',
+    roles: {
+      clients: 'Alterna dos consultas de catálogo con un pago.',
+      entry: 'Selecciona una salida según la clave.',
+      cache: 'Atiende consultas repetidas sin llamar a Productos.',
+      products: 'Responde cuando la clave no está en caché.',
+      pay: 'Proveedor simulado. El enlace añade 60 ms y tiene un 10 % de probabilidad de fallo.'
+    },
+    exercise:
+      'Sube al 100 % el fallo del enlace a Pagos. En Enlaces compara las dos rutas y en Paquetes comprueba dónde termina la tercera petición.'
+  },
+  {
+    scenario: {
+      name: 'Despliegue gradual',
+      config: { seed: 42, maxSimulationSeconds: 30 },
+      topology: {
+        nodes: [
+          { ...clients, requestsPerSecond: 12, requestKeys: ['buscar'] },
+          { ...node('entry', 'Entrada', 'gateway', 200, 100, 1), balancePolicy: 'WEIGHTED' },
+          node('stable', 'Versión estable', 'service', 420, 20, 15),
+          node('trial', 'Nueva versión', 'service', 420, 180, 25)
+        ],
+        edges: [
+          edge('clients', 'entry', 'route'),
+          { ...edge('entry', 'stable', 'route'), weight: 9 },
+          { ...edge('entry', 'trial', 'route'), weight: 1, latencyMs: 20 }
+        ]
+      }
+    },
+    topic: 'Rutas y enlaces',
+    question: '¿Cómo probar una versión nueva con una parte del tráfico?',
+    flow: 'Entrada reparte las consultas entre dos versiones del buscador.',
+    roles: {
+      clients: 'Genera consultas de búsqueda.',
+      entry: 'Sortea cada destino con pesos 9 y 1.',
+      stable: 'Tiene un 90 % de probabilidad de recibir cada consulta.',
+      trial: 'Recibe aproximadamente una de cada diez consultas. Su enlace añade 20 ms.'
+    },
+    exercise:
+      'Consulta el reparto observado en Enlaces. Cambia ambos pesos a 1 y compara el rendimiento con la misma semilla.'
   }
 ];
 

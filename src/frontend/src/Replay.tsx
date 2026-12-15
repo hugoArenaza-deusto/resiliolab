@@ -1,3 +1,4 @@
+import { LinkStats } from './LinkStats';
 import { useEffect, useMemo, useState } from 'react';
 import { HistoryChart } from './HistoryChart';
 import { describe, outcome, samplesFor, seconds, type Result } from './experimentData';
@@ -232,6 +233,12 @@ export function Replay({ run, back }: { run: Result; back: () => void }) {
               {o.cached ? 'En caché' : 'Consulta al proveedor'} · HTTP {o.httpStatus} · {o.responseTimeMs} ms
             </p>
           ))}
+        </details>
+      )}
+      {m.links && (
+        <details>
+          <summary>Actividad de los enlaces</summary>
+          <LinkStats graph={run.initialSnapshot.topology} metrics={m} />
         </details>
       )}
     </section>

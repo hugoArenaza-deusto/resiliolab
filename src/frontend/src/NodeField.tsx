@@ -107,7 +107,7 @@ export const fields = {
   balancePolicy: {
     title: 'Balanceo',
     meaning:
-      'El gateway elige un servicio y aplica su política al elegir réplica. Cuando se llega directamente al microservicio, este reparte las peticiones entre sus réplicas.',
+      'El gateway elige una salida. Con pesos o claves, cada servicio conserva su política de réplicas. Por turnos o menor carga, el gateway también elige la réplica.',
     example:
       'Usa ROUND_ROBIN para repartir por turnos entre opciones similares. Con tiempos desiguales, prueba LEAST_CONNECTIONS. Elige la opción con menos peticiones activas y en espera.'
   },

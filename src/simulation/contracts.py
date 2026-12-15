@@ -32,7 +32,7 @@ class Node(Contract):
     queueLimit: int = Field(default=12, ge=0, le=128)
     serviceMs: int = Field(default=80, ge=1, le=5000)
     queuePolicy: Literal["FIFO", "PRIORITY"] = "FIFO"
-    balancePolicy: Literal["ROUND_ROBIN", "LEAST_CONNECTIONS"] = "ROUND_ROBIN"
+    balancePolicy: Literal["ROUND_ROBIN", "LEAST_CONNECTIONS", "WEIGHTED", "BY_KEY"] = "ROUND_ROBIN"
     replicas: int = Field(default=1, ge=1, le=16)
     requestPriority: int = Field(default=1, ge=0, le=9)
     cachePolicy: Literal["LRU", "FIFO"] = "LRU"
@@ -50,6 +50,10 @@ class Edge(Contract):
     source: Identifier
     target: Identifier
     kind: Literal["route", "dependency", "lookup"]
+    latencyMs: int = Field(default=0, ge=0, le=5000)
+    failurePct: float = Field(default=0, ge=0, le=100)
+    weight: int = Field(default=1, ge=1, le=100)
+    routeKey: Identifier | None = None
 
 
 class Topology(Contract):
@@ -68,15 +72,15 @@ class Topology(Contract):
         if len({(e.source, e.target) for e in self.edges}) != len(self.edges):
             raise ValueError("Conexión duplicada")
         allowed = {
-            "generator": {"gateway": "route", "service": "route"},
-            "gateway": {"service": "route"},
+            "generator": {"gateway": "route", "service": "route", "external": "route"},
+            "gateway": {"service": "route", "gateway": "route", "cache": "route", "external": "route"},
             "service": {
                 "database": "dependency",
                 "external": "dependency",
                 "service": "dependency",
                 "cache": "lookup",
             },
-            "cache": {"database": "dependency", "external": "dependency"},
+            "cache": {"database": "dependency", "external": "dependency", "service": "dependency"},
         }
         order = TopologicalSorter()
         outgoing = set()
@@ -85,6 +89,8 @@ class Topology(Contract):
             expected = allowed.get(kinds.get(edge.source), {}).get(kinds.get(edge.target))
             if expected != edge.kind:
                 raise ValueError("Conexión incompatible o extremo inexistente")
+            if kinds[edge.source] != "gateway" and (edge.weight != 1 or edge.routeKey is not None):
+                raise ValueError("Solo las salidas de un gateway admiten pesos y claves")
             order.add(edge.target, edge.source)
             outgoing.add(edge.source)
             incoming.add(edge.target)
@@ -92,9 +98,17 @@ class Topology(Contract):
             tuple(order.static_order())
         except CycleError as exc:
             raise ValueError("El grafo contiene un ciclo") from exc
-        if "generator" not in kinds.values() or "service" not in kinds.values():
-            raise ValueError("Se requiere generador y microservicio")
+        if "generator" not in kinds.values() or not {"service", "external"}.intersection(kinds.values()):
+            raise ValueError("Se requiere un generador y un microservicio o API externa")
         for node in self.nodes:
+            if node.balancePolicy in ("WEIGHTED", "BY_KEY") and node.kind != "gateway":
+                raise ValueError("Solo un gateway admite reparto por peso o por clave")
+            if node.balancePolicy == "BY_KEY":
+                keys = [edge.routeKey for edge in self.edges if edge.source == node.id]
+                if keys.count(None) != 1 or len(keys) != len(set(keys)):
+                    raise ValueError(
+                        "Cada gateway por clave necesita claves únicas y una sola salida sin clave"
+                    )
             if node.kind != "generator" and node.id not in incoming:
                 raise ValueError("Todos los componentes deben ser alcanzables")
             if node.kind in ("generator", "gateway") and node.id not in outgoing:

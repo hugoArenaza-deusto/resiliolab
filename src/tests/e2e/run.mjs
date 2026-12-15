@@ -95,29 +95,85 @@ async function validateArchitectures(client) {
   await page.getByRole('button', {name:'Estudio', exact:true}).click();
   const nodes = page.locator('.study-map button');
   assert.equal(await nodes.count(),6);
-  for (const node of await nodes.all()) {
+  const targets = [
+    ['Gateway','Microservicio','API externa'],
+    ['Microservicio','Caché','API externa'],
+    ['Base de datos','Caché','API externa'],
+    [],
+    ['Microservicio','Base de datos','API externa'],
+    []
+  ];
+  const connectionCases = new Set();
+  for (const [i,node] of (await nodes.all()).entries()) {
     await node.click();
     assert.equal(await page.locator('.study-copy h2').innerText(),await node.innerText());
     assert.ok(await page.locator('.study-copy h3').innerText());
+    assert.deepEqual(await page.locator('.study-target').allInnerTexts(),targets[i]);
+    assert.equal(await page.locator('.study-muted').count(),5-targets[i].length);
+    assert.equal(await page.locator('.study-map .possible').count(),targets[i].length);
+    if (i===1 || i===2) assert.match(await page.locator('.study-player small').innerText(),/otro /);
+    const choices = page.locator('.study-destinations button');
+    const explanation = page.locator('.study-copy p[aria-live]');
+    assert.equal(await choices.count(),[3,4,4,0,3,0][i]);
+    if (i===0) assert.match(await explanation.innerText(),/Open-Meteo/);
+    for (const choice of await choices.all()) {
+      await choice.click();
+      assert.equal(await choice.getAttribute('aria-pressed'),'true');
+      assert.equal(await node.getAttribute('aria-pressed'),'true');
+      const example = await explanation.innerText();
+      assert.ok(example.trim());
+      connectionCases.add(example);
+    }
   }
+  assert.equal(connectionCases.size,14);
+  console.log('UI-33 · catorce ejemplos de conexión y origen estable');
   await page.getByLabel('Ejemplo de petición').selectOption('hit');
   await page.getByRole('button',{name:'Seguir petición'}).click();
   await page.getByText(/La caché ya tiene la respuesta/).waitFor();
   assert.equal(await page.locator('.study-copy h2').innerText(), 'Caché');
+  assert.equal(await page.locator('.study-target, .study-muted, .possible').count(),0);
+  assert.equal(await page.locator('.study-map .used').count(),3);
+  console.log('UI-32 · destinos por tipo y recorrido independiente');
   console.log('UI-29 · seis nodos y recorrido de acierto en caché');
+  await page.getByRole('button', {name:'Rutas y enlaces',exact:true}).click();
+  const routing = page.getByLabel('Reparto del gateway');
+  const sendStudy = async result => {
+    await page.getByRole('button', {name:'Enviar petición',exact:true}).click();
+    await page.locator('.study-player [aria-live]').filter({hasText:result}).waitFor();
+  };
+  await sendStudy('llegó a A');
+  await sendStudy('llegó a B');
+  await routing.selectOption('LEAST_CONNECTIONS');
+  await sendStudy('llegó a B');
+  await routing.selectOption('WEIGHTED');
+  await sendStudy(/llegó a [AB]/);
+  await routing.selectOption('BY_KEY');
+  await sendStudy('llegó a A');
+  const viewport = page.viewportSize();
+  await page.setViewportSize({width:390,height:844});
+  await page.getByLabel('Clave de petición').selectOption('catalogo');
+  await sendStudy('llegó a B');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.getByRole('slider',{name:/Pérdida/}).press('End');
+  await sendStudy('Pérdida en el enlace hacia B');
+  await page.getByRole('slider',{name:/Latencia de ida/}).fill('3000');
+  await sendStudy('Se agotaron los 3 segundos');
+  assert.equal(await page.locator('.route-map .received').count(),0);
+  await page.setViewportSize(viewport);
+  console.log('UI-31 · cuatro políticas, reserva, pérdida y vencimiento a 390 px');
   await page.getByRole('button', {name:'Practicar en la guía de arquitecturas'}).click();
   const practices = page.locator('.guide article');
-  assert.equal(await practices.count(), 10);
-  assert.equal(await practices.locator('.topology-preview').count(), 10);
+  assert.equal(await practices.count(), 12);
+  assert.equal(await practices.locator('.topology-preview').count(), 12);
   await page.getByRole('button', {name:'Open-Meteo en tiempo real', exact:true}).click();
   assert.equal(await practices.count(), 2);
   await page.getByRole('button', {name:'Todas', exact:true}).click();
-  assert.equal(await practices.count(), 10);
+  assert.equal(await practices.count(), 12);
   assert.ok(await practices.nth(1).evaluate(el => el.offsetTop === el.previousElementSibling.offsetTop));
   await page.setViewportSize({width:390,height:844});
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.setViewportSize({width:1440,height:900});
-  console.log('UI-23 · galería, filtros, diez topologías y móvil');
+  console.log('UI-23 · galería, filtros, doce topologías y móvil');
   for (const practice of await practices.all()) {
     const expand = practice.getByRole('button',{name:/Ver recorrido/});
     const height = await practice.evaluate(el => el.offsetHeight);
@@ -141,7 +197,7 @@ async function validateArchitectures(client) {
   assert.ok(await page.locator('.lesson-tour').evaluate(el=>el.scrollWidth<=el.clientWidth));
   await page.getByRole('button',{name:'Cerrar recorrido'}).click();
   await page.setViewportSize({width:1440,height:900});
-  console.log('UI-26 · diez recorridos ampliados, foco, Escape y móvil');
+  console.log('UI-26 · doce recorridos ampliados, foco, Escape y móvil');
   const helpCounts = new Map([
     ['fans', 5], ['scores', 7], ['cache', 7], ['results', 5], ['entry', 6], ['restaurant', 6]
   ]);
@@ -271,6 +327,25 @@ async function validateArchitectures(client) {
   }
   assert.equal(helpCounts.size, 0);
   assert.equal((await client.request('GET', '/scenarios')).length, cases.length);
+  await page.getByRole('button', {name:'Guía de arquitecturas'}).click();
+  await page.getByRole('button',{name:'Abrir Tienda · Rutas por clave en el editor'}).click();
+  await page.locator('.node-index button').filter({hasText:'Entrada → Pagos'}).click();
+  await page.getByLabel('Probabilidad de fallo (%)',{exact:true}).fill('100');
+  await page.getByLabel('Duración (s)',{exact:true}).fill('5');
+  const routed = page.waitForResponse(r=>r.url().endsWith('/api/simulations') && r.status()===202);
+  await page.getByRole('button',{name:'Guardar y simular'}).click();
+  const run = (await (await routed).json()).simulationId;
+  await page.locator('.status-chip').filter({hasText:'Completada'}).waitFor();
+  await page.getByRole('button',{name:'Enlaces',exact:true}).click();
+  await page.locator('.link-stats .link-loss').first().waitFor();
+  const stats=(await client.request('GET','/simulations/'+run+'/snapshot')).payload.metrics;
+  assert.ok(stats.links['entry-pay'].failed > 0 && stats.completed > 0);
+  assert.equal(stats.links['entry-pay'].failed,stats.linkFailed);
+  const payment=await client.request('GET','/simulations/'+run+'/packets/3');
+  assert.equal(payment.state,'linkFailed');
+  assert.equal(payment.transfers.at(-1).target,'pay');
+  assert.equal(payment.node,'entry');
+  console.log('NET-01 · rutas por clave, pérdida total de pagos y catálogo disponible');
   await page.getByRole('button', {name:'Guía de arquitecturas'}).click();
   await page.getByRole('button', {name:'Abrir Tiempo bajo demanda en el editor'}).click();
   await page.locator('.react-flow__node[data-id="provider"]').click();
@@ -414,6 +489,27 @@ try {
     await p.locator('.blank-hint').waitFor();
     await p.getByRole('button',{name:'Generador',exact:true}).click();
     await p.locator('.react-flow__node').first().waitFor();
+    const canvasNodes = p.locator('.editor .react-flow__node');
+    for (const name of ['Gateway','Microservicio','Base de datos','API externa']) {
+      await p.locator('.palette').getByRole('button',{name,exact:true}).click();
+    }
+    await canvasNodes.first().click();
+    const available = p.locator('.link-available span');
+    assert.deepEqual(await available.allInnerTexts(), ['Gateway','Microservicio','API externa']);
+    assert.equal(await p.locator('.palette .compatible-kind').count(),3);
+    assert.equal(await p.locator('#editor-destino option').count(),4);
+    await p.getByRole('button',{name:'Conectar a Gateway',exact:true}).click();
+    await p.getByText('Conexión añadida').waitFor();
+    assert.deepEqual(await available.allInnerTexts(),['Microservicio','API externa']);
+    assert.equal(await p.locator('.link-origin span').innerText(),'Generador');
+    await canvasNodes.nth(1).click();
+    assert.equal(await p.locator('.react-flow__edge').count(),1);
+    assert.deepEqual(await available.allInnerTexts(),['Microservicio','API externa']);
+    await canvasNodes.nth(3).click();
+    assert.equal(await available.count(),0);
+    assert.ok(await p.locator('#editor-destino').isDisabled());
+    await p.getByText('Este nodo solo recibe conexiones.').waitFor();
+    console.log('UI-34 · selección, destinos válidos, conexión rápida y duplicados');
     await p.getByRole('button',{name:'Nuevo escenario',exact:true}).click();
     await p.getByRole('button',{name:/Plantilla meteorológica/}).click();
     await p.locator('.react-flow__node[data-id="service"]').waitFor();

@@ -47,3 +47,13 @@ La guía de arquitecturas ofrece tres escenarios de aprendizaje. El inspector pe
 2026-12-15T22:41:56+01:00 · UI-25 y UI-26 · TESTING. Diferencias agrupadas y recorridos ampliados. Aceptación automática superada. Revisión visual pendiente en docs/validacion-e2e.md.
 
 2026-12-15T22:55:25+01:00 · UI-27 a UI-30 · TESTING. Propuesta visual sin commit sobre 4b4d431. Dos aceptaciones automáticas superadas. Pendiente la revisión de Hugo en docs/validacion-e2e.md.
+
+2026-12-15T23:15:27+01:00 · NET-01 y NET-02 · TESTING. Nuevas rutas, ajustes por enlace y dos prácticas. Aceptación automática superada. Pendiente la revisión de Hugo en docs/validacion-e2e.md.
+
+2026-12-15T23:25:47+01:00 · UI-31 · TESTING. Estudio de rutas y enlaces verificado en Chromium. Pendientes la revisión visual de Hugo y la fase de persistencia de la suite general.
+
+2026-12-15T23:29:35+01:00 · UI-32 · TESTING. Destinos en Estudio verificados en Chromium. Pendiente revisión visual.
+
+2026-12-15T23:32:39+01:00 · UI-33 · TESTING. Ejemplos de las 14 conexiones y comportamiento con varias salidas. Pendiente revisión didáctica.
+
+2026-12-15T23:38:09+01:00 · UI-34 · TESTING. Editor con destinos resaltados y conexión rápida. Verificado en Chromium, pendiente revisión visual.

@@ -1,3 +1,4 @@
+import { LinkStats } from './LinkStats';
 import { useContext, useEffect, useState } from 'react';
 import { Background, Controls, ReactFlow, Position, useNodesState, type Node } from '@xyflow/react';
 import { ThemeContext } from './theme';
@@ -266,12 +267,21 @@ export function Live({
             })}
             edges={scenario.topology.edges.map(edge => ({
               ...edge,
-              className: inspected?.hops.some(
-                (node, i, route) =>
-                  node === edge.target && route[i - 1] === edge.source && (hop === undefined || i === hop)
-              )
-                ? 'packet-route'
-                : undefined,
+              className: [
+                edge.failurePct || edge.latencyMs ? 'impaired-link' : '',
+                inspected?.transfers?.some(
+                  (t, i) =>
+                    t.source === edge.source &&
+                    t.target === edge.target &&
+                    (hop === undefined || i + 1 === hop)
+                )
+                  ? 'packet-route'
+                  : ''
+              ].join(' '),
+              label:
+                edge.latencyMs || edge.failurePct
+                  ? (edge.latencyMs ?? 0) + ' ms · ' + (edge.failurePct ?? 0) + ' %'
+                  : undefined,
               animated: status === 'RUNNING' && !!m?.traffic?.[edge.source]?.includes(edge.target)
             }))}
           >
@@ -299,7 +309,7 @@ export function Live({
       </div>
       <div className="live-dock">
         <div className="dock-menu">
-          {['Métricas', 'Paquetes', 'Eventos'].map(name => (
+          {['Métricas', 'Enlaces', 'Paquetes', 'Eventos'].map(name => (
             <button key={name} aria-pressed={panel === name} onClick={() => setPanel(name)}>
               {name}
             </button>
@@ -338,6 +348,7 @@ export function Live({
                 'Media (ms)': m.avgMs?.toFixed(1) ?? '—',
                 'Cola llena': m.queueRejected,
                 'Límite de tráfico': m.rateLimited,
+                'Fallos de enlace': m.linkFailed ?? 0,
                 'Fallos por caída': m.componentFailed,
                 'Circuito abierto': m.circuitOpen
               }).map(([label, value]) => (
@@ -349,9 +360,11 @@ export function Live({
             </dl>
           </div>
         )}
+        {panel === 'Enlaces' && m && <LinkStats graph={scenario.topology} metrics={m} />}
         {panel === 'Paquetes' && (
           <>
             <PacketInspector
+              graph={scenario.topology}
               packetCount={packetCount}
               weatherPacket={m?.weatherPacket}
               number={number}

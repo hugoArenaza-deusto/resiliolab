@@ -16,6 +16,7 @@ TOTALS = (
     "queueRejected",
     "timedOut",
     "componentFailed",
+    "linkFailed",
     "circuitOpen",
     "abusiveGenerated",
 )
@@ -34,7 +35,15 @@ class Model:
         self.nodes = {node["id"]: node for node in topology["nodes"]}
         self.targets = defaultdict(list)
         self.last_transfer = defaultdict(dict)
-        for edge in topology["edges"]:
+        self.links = {}
+        self.link_counts = {}
+        # Separate random streams keep generated demand independent of network choices.
+        self.route_rng = Random(seed + 200000)
+        self.loss_rng = Random(seed + 300000)
+        for i, edge in enumerate(topology["edges"]):
+            pair = (edge["source"], edge["target"])
+            self.links[pair] = edge
+            self.link_counts[pair] = {"id": edge.get("id", str(i)), "attempts": 0, "failed": 0, "timeouts": 0}
             self.targets[edge["source"]].append(edge["target"])
         self.caches = {}
         self.pools = {}
@@ -143,9 +152,16 @@ class Model:
                 self.draining[target].remove(resource)
                 self.counts.pop(("assigned", resource), None)
 
-    def next_route(self, source):
+    def next_route(self, source, key):
         options = self.targets[source]
-        if self.nodes[source].get("balancePolicy") == "LEAST_CONNECTIONS":
+        policy = self.nodes[source].get("balancePolicy")
+        if policy == "WEIGHTED":
+            weights = [self.links[source, t].get("weight", 1) for t in options]
+            return self.route_rng.choices(options, weights=weights)[0]
+        if policy == "BY_KEY":
+            routes = {self.links[source, t].get("routeKey"): t for t in options}
+            return routes.get(key, routes[None])
+        if policy == "LEAST_CONNECTIONS":
             return min(options, key=lambda target: sum(r.count + len(r.queue) for r in self.pools[target]))
         index = self.routing[source] % len(options)
         self.routing[source] += 1
@@ -166,7 +182,7 @@ class Model:
             else:
                 self.counts["admitted"] += 1
                 outcome = yield from self.transfer(
-                    source, self.next_route(source), started + 3, payload["key"], payload["priority"]
+                    source, self.next_route(source, key), started + 3, payload["key"], payload["priority"]
                 )
             if self.packets:
                 self.packets.finish(number, outcome, self.env.now)
@@ -180,9 +196,27 @@ class Model:
 
     def transfer(self, source, target, deadline, key, priority, balance=None):
         self.last_transfer[source][target] = self.env.now
+        link = self.links[source, target]
+        stats = self.link_counts[source, target]
+        stats["attempts"] += 1
+        delay = link.get("latencyMs", 0) / 1000
+        loss = link.get("failurePct", 0)
+        if delay:
+            yield self.env.timeout(min(delay, max(0, deadline - self.env.now)))
+        result = "delivered"
+        if self.env.now >= deadline:
+            stats["timeouts"] += 1
+            result = "timedOut"
+        elif loss and self.loss_rng.random() * 100 < loss:
+            stats["failed"] += 1
+            result = "linkFailed"
         if self.packets:
-            self.packets.hop(self.packet_by_process[self.env.active_process], target, self.env.now)
-        return self.visit(target, deadline, key, priority, balance)
+            self.packets.hop(
+                self.packet_by_process[self.env.active_process], source, target, self.env.now, result
+            )
+        if result != "delivered":
+            return result
+        return (yield from self.visit(target, deadline, key, priority, balance))
 
     def visit(self, node_id, deadline, key, priority=1, balance=None):
         breaker = self.breakers.get(node_id)
@@ -266,11 +300,13 @@ class Model:
                 return (
                     yield from self.transfer(
                         node_id,
-                        self.next_route(node_id),
+                        self.next_route(node_id, key),
                         deadline,
                         key,
                         priority,
-                        node.get("balancePolicy", "ROUND_ROBIN"),
+                        node.get("balancePolicy", "ROUND_ROBIN")
+                        if node.get("balancePolicy") not in ("WEIGHTED", "BY_KEY")
+                        else None,
                     )
                 )
             for target in self.targets[node_id]:
@@ -323,6 +359,9 @@ class Model:
             "abusiveTraffic": self.abusive,
             "spike": self.spike,
             "rateLimit": self.limited,
+            "links": {
+                row["id"]: {k: v for k, v in row.items() if k != "id"} for row in self.link_counts.values()
+            },
             "traffic": {
                 source: [target for target, at in targets.items() if at > self.env.now - 1]
                 for source, targets in self.last_transfer.items()
