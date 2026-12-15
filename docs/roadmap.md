@@ -184,7 +184,7 @@ M5-01 · Se aplicó la migración a PostgreSQL 16.14 y se verificó que borrar e
 - [x] UI-03 · Acceso con una topología animada y navegación lateral con iconos y texto.
 - [x] UI-04 · Paleta de seis componentes, colocación por arrastre o pulsación e inicio de simulación desde el editor.
 - [x] UI-05 · Animar las conexiones con transferencias recientes del motor y recuperar la vista de la simulación desde el menú.
-- [x] UI-06 · Comparar dos o más ejecuciones finalizadas mediante series de rendimiento y latencia, resultados y diferencias respecto a la primera selección.
+- [x] UI-06 · Comparar dos ejecuciones finalizadas mediante series de rendimiento y latencia, resultados y diferencias respecto a la primera selección.
 
 Una prueba local de interfaz con dependencias gráficas sustituidas ejercitó la paleta, la conversión de coordenadas al soltar, el guardado antes de simular y la comparación de tres ejecuciones homónimas. El modelo SimPy verificó que un acierto de caché deja inactivo el enlace hacia la base de datos tras la ventana de un segundo simulado. La revisión visual con Docker y navegador sigue en UI-02.
 
@@ -209,4 +209,8 @@ Verificación local de UI-07 a UI-11: 26 pruebas de motor, contratos, autorizaci
 - [x] UI-19 · Open-Meteo por nodo, generador periódico, prácticas bajo demanda y estación, caché de respuestas e inspección del GET y replay. Chromium verificó llegada al nodo, bloqueo de aceleración, acierto de caché y persistencia. Evidencia local en test-results/acceptance-20261214T175048-IdIXgL.log.
 - [x] UI-20 · Guardar tras COMPLETED y STOPPED, repetir y reproducir sin duplicados. Chromium verificó el guardado tras 68 segundos en directo. Evidencia en docs/progreso/M8.md y test-results/acceptance-20261214T180029-imxCcY.log.
 - [x] UI-21 · Interpretar el balance final, recorrer muestras y eventos y revisar cada nodo. Chromium verificó la navegación y el ancho móvil en test-results/acceptance-20261214T180936-QtLvba.log.
-- [x] UI-22 · Comparar dos o más experimentos, cambiar la referencia y usar el mismo periodo. Chromium verificó los contadores, las tres series y la vista móvil en test-results/acceptance-20261214T182203-YGGXaW.log.
+- [x] UI-22 · Cambiar la referencia y usar el mismo periodo. Evidencia histórica en test-results/acceptance-20261214T182203-YGGXaW.log. UI-24 limita la selección a dos experimentos.
+- [x] UI-23 · Explorar diez prácticas en una galería con filtro por tema y vista previa del grafo. Chromium verificó filtros, columnas, recorrido y ancho móvil en test-results/acceptance-20261215T223028-1S3nRh.log.
+- [x] UI-24 · Elegir exactamente dos experimentos y reproducirlos a la vez. Chromium verificó sustitución, bloqueo del tercero, pausa, velocidad, referencia y contadores del periodo común en test-results/acceptance-20261215T223028-1S3nRh.log.
+- [x] UI-25 · Resumir las diferencias en configuración, arquitectura e intervenciones. Chromium comprobó el despliegue exclusivo de los grupos en test-results/acceptance-20261215T223921-rlrSEs.log.
+- [x] UI-26 · Ampliar el recorrido sin estirar la tarjeta. Chromium comprobó diez diagramas numerados, altura de tarjeta, cierre con Escape, retorno del foco y ancho móvil en test-results/acceptance-20261215T223921-rlrSEs.log.

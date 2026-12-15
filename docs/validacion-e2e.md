@@ -60,8 +60,13 @@ Marca una casilla después de observar el resultado. Si falla, apunta el escenar
 - [ ] UI-21 · Elegir una caída en la cronología. Abrir la actividad por nodo y comprobar el estado de la primera muestra posterior. Si hubo cola, saltar al máximo observado y localizar dónde se acumularon las solicitudes. Repetir con ancho de móvil.
 - [ ] UI-22 · Comparar dos ejecuciones con una sola propiedad distinta. Verificar la propiedad y sus valores. Invertir la referencia y comprobar que la diferencia en puntos porcentuales cambia de sentido.
 - [ ] UI-22 · Comparar una ejecución completa con otra detenida antes. Elegir el periodo común y cotejar los totales con el mismo instante en cada reproducción. Si no comparten muestras después del inicio, comprobar el aviso.
-- [ ] UI-22 · Cambiar selección, conservar las dos anteriores y añadir una tercera. Distinguir las ejecuciones del mismo nombre por número y fecha. Desplegar las crisis y defensas, comprobar la cola máxima, los rechazos y las pendientes. Alternar las dos gráficas y ocultar una serie desde la leyenda.
+- [ ] UI-22 · Cambiar selección y comprobar que se conservan A y B. Distinguir las ejecuciones del mismo nombre por letra y fecha. Desplegar las crisis y defensas, comprobar la cola máxima, los rechazos y las pendientes. Alternar las dos gráficas y ocultar una serie desde la leyenda.
 - [ ] UI-22 · Comparar una ejecución sin solicitudes con otra con tráfico. La primera debe indicar Sin tráfico y evitar una diferencia porcentual ficticia.
+- [ ] UI-23 · Filtrar la galería por tema y volver a Todas. Contrastar cada miniatura con el recorrido y el editor en tema claro y oscuro.
+- [ ] UI-24 · Marcar A y B y comprobar que no se puede añadir un tercero. Quitar A, sustituirla y verificar que B se mantiene. Revisar la selección en móvil.
+- [ ] UI-24 · Reproducir dos grabaciones de distinta duración, pausar, cambiar la velocidad y mover el reloj. Verificar tráfico, colas, fallos y que el panel que termina primero conserva su última muestra. Repetir con el periodo común.
+- [ ] UI-25 · Comparar Reparto con Fútbol. Revisar configuración, nodos exclusivos e intervenciones por separado. Cambiar la referencia y confirmar que las columnas A y B se mantienen.
+- [ ] UI-26 · Abrir Ver recorrido desde una tarjeta filtrada. Relacionar los números del diagrama con la explicación de los nodos, cerrar con Escape y comprobar que la tarjeta conserva su lugar. Volver a abrir y pasar al editor.
 - [ ] Eliminar un experimento de prueba. Verificar que desaparece de la lista y que sus escenarios siguen disponibles.
 - [ ] Consultar /api/health y /api/openapi.json. Tras cerrar sesión, una petición a /api/auth/me debe devolver 401.
 - [ ] Ejecutar make acceptance desde la raíz. El entorno temporal comprueba aislamiento REST/WS, reintentos, reconexión y persistencia tras reiniciar PostgreSQL y el motor. Adjuntar la ruta del log.

@@ -37,8 +37,12 @@ export function HistoryChart({
       xAxis: { type: 'value', name: 'Tiempo simulado (s)', nameLocation: 'middle', nameGap: 28 },
       yAxis: { type: 'value', name: metric === 'throughput' ? 'Completadas/s' : 'p95 (ms)' },
       series: runs.map((run, i) => ({
-        name: (runs.length > 1 ? i + 1 + ' · ' : '') + run.name,
+        name: (runs.length > 1 ? 'AB'[i] + ' · ' : '') + run.name,
         type: 'line',
+        color:
+          runs.length === 2
+            ? (theme === 'dark' ? ['#abc0ff', '#85c7bc'] : ['#3556c7', '#32776f'])[i]
+            : undefined,
         showSymbol: metric === 'p95Ms' || run.metrics.length === 1,
         symbolSize: 4,
         data: run.metrics.map(s => [s.simulationTime, s.metrics[metric]])

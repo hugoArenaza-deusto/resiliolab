@@ -1,3 +1,5 @@
+import { useRef, useState } from 'react';
+import { TopologyPreview } from './TopologyPreview';
 import { Icon } from './Icons';
 import { kinds, type Graph, type GraphNode, type Kind, type Scenario } from './editorStore';
 
@@ -408,13 +410,18 @@ function settings(node: GraphNode) {
 }
 
 export function ArchitectureGuide({ open }: { open: (scenario: Scenario) => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [selected, select] = useState<Lesson | null>(null);
+  function expand(lesson: Lesson) {
+    select(lesson);
+    dialog.current?.showModal();
+  }
+  const [filter, setFilter] = useState<string>('Todas');
+  const visible = lessons.filter(l => filter === 'Todas' || l.topic === filter);
   return (
     <section className="workspace guide">
       <h1>Guía de arquitecturas</h1>
-      <p>
-        Elige una pregunta. Despliega el recorrido para entender cada nodo o abre la práctica en el editor
-        para probarla.
-      </p>
+      <p>Explora el recorrido de las solicitudes y abre una práctica para probar tus cambios.</p>
       <details className="guide-basics">
         <summary>Cómo leer una arquitectura</summary>
         <p>
@@ -431,54 +438,72 @@ export function ArchitectureGuide({ open }: { open: (scenario: Scenario) => void
           Paquetes puedes distinguir una llamada real de una respuesta recuperada de la caché del grafo.
         </p>
       </details>
-      {topics.map(topic => (
-        <section key={topic}>
-          <h2>{topic}</h2>
-          {lessons
-            .filter(lesson => lesson.topic === topic)
-            .map(({ scenario, question, flow, roles, exercise }) => {
-              const { seed, maxSimulationSeconds, spikeWindow } = scenario.config;
-              return (
-                <article key={scenario.name}>
-                  <div className="lesson-heading">
-                    <div>
-                      <h3>{scenario.name}</h3>
-                      <p>{question}</p>
-                    </div>
-                    <button
-                      aria-label={'Abrir ' + scenario.name + ' en el editor'}
-                      onClick={() => open(structuredClone(scenario))}
-                    >
-                      Abrir en el editor
-                    </button>
-                  </div>
-                  <details>
-                    <summary>Recorrido y función de los {scenario.topology.nodes.length} nodos</summary>
-                    <p className="guide-flow">{flow}</p>
-                    <small>
-                      Semilla {seed} · {maxSimulationSeconds} s
-                      {spikeWindow && ' · Pico ×4 de ' + spikeWindow.start + ' a ' + spikeWindow.end + ' s'}
-                    </small>
-                    <ul>
-                      {scenario.topology.nodes.map(item => (
-                        <li key={item.id}>
-                          <Icon name={item.kind} />
-                          <div>
-                            <strong>{item.label}</strong> · {kinds[item.kind]}
-                            <p>{roles[item.id]}</p>
-                            <small>{settings(item)}</small>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                    <h4>Prueba en el laboratorio</h4>
-                    <p>{exercise}</p>
-                  </details>
-                </article>
-              );
-            })}
-        </section>
-      ))}
+      <div className="lesson-filters" role="group" aria-label="Filtrar por tema">
+        {['Todas', ...topics].map(topic => (
+          <button key={topic} aria-pressed={filter === topic} onClick={() => setFilter(topic)}>
+            {topic}
+          </button>
+        ))}
+      </div>
+      <div className="lesson-grid">
+        {visible.map(lesson => {
+          const { scenario, topic, question } = lesson;
+          const { maxSimulationSeconds } = scenario.config;
+          return (
+            <article key={scenario.name}>
+              <div className="lesson-cover">
+                <TopologyPreview graph={scenario.topology} />
+              </div>
+              <div className="lesson-heading">
+                <div className="lesson-meta">
+                  <small>{topic}</small>
+                  <time dateTime={'PT' + maxSimulationSeconds + 'S'}>{maxSimulationSeconds} s</time>
+                </div>
+                <h2>{scenario.name}</h2>
+                <p>{question}</p>
+              </div>
+              <button className="lesson-zoom" aria-haspopup="dialog" onClick={() => expand(lesson)}>
+                Ver recorrido · {scenario.topology.nodes.length} nodos <span aria-hidden="true">⤢</span>
+              </button>
+              <button
+                className="lesson-open"
+                aria-label={'Abrir ' + scenario.name + ' en el editor'}
+                onClick={() => open(structuredClone(scenario))}
+              >
+                Abrir en el editor
+              </button>
+            </article>
+          );
+        })}
+      </div>
+      <dialog
+        className="lesson-dialog"
+        ref={dialog}
+        onClose={() => select(null)}
+        aria-labelledby="lesson-title"
+        onClick={e => {
+          if (e.target === e.currentTarget) e.currentTarget.close();
+        }}
+      >
+        <div className="lesson-titlebar">
+          <h2 id="lesson-title">{selected?.scenario.name}</h2>
+          <button aria-label="Cerrar recorrido" onClick={() => dialog.current?.close()}>
+            ×
+          </button>
+        </div>
+        {selected && <LessonTour key={selected.scenario.name} lesson={selected} />}
+        <div className="lesson-footer">
+          <button
+            className="primary"
+            onClick={() => {
+              dialog.current?.close();
+              if (selected) open(structuredClone(selected.scenario));
+            }}
+          >
+            Abrir en el editor
+          </button>
+        </div>
+      </dialog>
       <details className="guide-basics">
         <summary>Cómo comparar dos ejecuciones</summary>
         <p>
@@ -493,5 +518,41 @@ export function ArchitectureGuide({ open }: { open: (scenario: Scenario) => void
         </p>
       </details>
     </section>
+  );
+}
+
+function LessonTour({ lesson }: { lesson: Lesson }) {
+  const { scenario, topic, question, flow, roles, exercise } = lesson;
+  const { seed, maxSimulationSeconds, spikeWindow } = scenario.config;
+  return (
+    <div className="lesson-tour">
+      <div className="tour-map">
+        <small>{topic}</small>
+        <h3>{question}</h3>
+        <TopologyPreview graph={scenario.topology} numbered />
+        <p className="guide-flow">{flow}</p>
+        <small>
+          Semilla {seed} · {maxSimulationSeconds} s
+          {spikeWindow && ' · Pico ×4 de ' + spikeWindow.start + ' a ' + spikeWindow.end + ' s'}
+        </small>
+        <h4>Prueba en el laboratorio</h4>
+        <p>{exercise}</p>
+      </div>
+      <ul>
+        {scenario.topology.nodes.map((item, i) => (
+          <li key={item.id}>
+            <div className="tour-number">{i + 1}</div>
+            <div>
+              <strong>
+                <Icon name={item.kind} /> {item.label}
+              </strong>{' '}
+              · {kinds[item.kind]}
+              <p>{roles[item.id]}</p>
+              <small>{settings(item)}</small>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

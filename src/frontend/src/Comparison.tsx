@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ParallelReplay } from './ParallelReplay';
 import { HistoryChart } from './HistoryChart';
 import { kinds } from './editorStore';
 import { fields } from './NodeField';
@@ -22,42 +23,48 @@ function display(value: unknown) {
   return Object.hasOwn(names, String(value)) ? names[String(value)] : String(value);
 }
 
+type Change = [string, string, string];
+
 function changes(a: Result, b: Result) {
   const left = a.initialSnapshot,
     right = b.initialSnapshot;
-  const list: string[] = [];
-  if (a.seed !== b.seed) list.push('Semilla · ' + a.seed + ' → ' + b.seed);
+  const settings: Change[] = [];
+  if (a.seed !== b.seed) settings.push(['Semilla', String(a.seed), String(b.seed)]);
   const spike = (s: typeof left) =>
     s.config.spikeWindow
       ? seconds(s.config.spikeWindow.start) + ' a ' + seconds(s.config.spikeWindow.end)
       : 'Sin pico';
-  if (spike(left) !== spike(right)) list.push('Pico programado · ' + spike(left) + ' → ' + spike(right));
+  if (spike(left) !== spike(right)) settings.push(['Pico programado', spike(left), spike(right)]);
   if (left.config.maxSimulationSeconds !== right.config.maxSimulationSeconds)
-    list.push(
-      'Duración prevista · ' +
-        seconds(left.config.maxSimulationSeconds) +
-        ' → ' +
-        seconds(right.config.maxSimulationSeconds)
-    );
-  const ids = new Set([...left.topology.nodes, ...right.topology.nodes].map(n => n.id));
-  for (const id of ids) {
-    const x = left.topology.nodes.find(n => n.id === id),
-      y = right.topology.nodes.find(n => n.id === id);
-    if (!x || !y) {
-      list.push(x ? 'Solo en la referencia · ' + x.label : 'Nodo añadido · ' + y!.label);
-      continue;
-    }
-    const label = x.label === y.label ? x.label : x.label + ' → ' + y.label;
-    if (x.kind !== y.kind) list.push(label + ' · ' + kinds[x.kind] + ' → ' + kinds[y.kind]);
+    settings.push([
+      'Duración prevista',
+      seconds(left.config.maxSimulationSeconds),
+      seconds(right.config.maxSimulationSeconds)
+    ]);
+
+  const nodes: Change[] = [];
+  const [first, second] = [left, right].map(s => new Map(s.topology.nodes.map(n => [n.id, n])));
+  const onlyA = [...first.values()].filter(n => !second.has(n.id));
+  const onlyB = [...second.values()].filter(n => !first.has(n.id));
+  if (onlyA.length || onlyB.length)
+    nodes.push([
+      'Nodos exclusivos',
+      onlyA.map(n => n.label).join(', ') || '—',
+      onlyB.map(n => n.label).join(', ') || '—'
+    ]);
+  for (const [id, x] of first) {
+    const y = second.get(id);
+    if (!y) continue;
+    const label = x.label === y.label ? x.label : x.label + ' / ' + y.label;
+    if (x.kind !== y.kind) nodes.push([label + ' · Tipo', kinds[x.kind], kinds[y.kind]]);
     for (const key of Object.keys(fields) as (keyof typeof fields)[]) {
       if (JSON.stringify(x[key]) !== JSON.stringify(y[key]))
-        list.push(label + ' · ' + fields[key].title + ' · ' + display(x[key]) + ' → ' + display(y[key]));
+        nodes.push([label + ' · ' + fields[key].title, display(x[key]), display(y[key])]);
     }
   }
   const routes = (s: typeof left) => s.topology.edges.map(e => [e.source, e.target, e.kind]);
-  if (JSON.stringify(routes(left)) !== JSON.stringify(routes(right)))
-    list.push('Cambiaron las conexiones o su orden');
-  return list;
+  const wiring = JSON.stringify(routes(left)) !== JSON.stringify(routes(right));
+  return { settings, nodes, wiring };
 }
 
 function actions(run: Result, until: number) {
@@ -68,7 +75,96 @@ function actions(run: Result, until: number) {
         e.type !== 'COMMAND_REJECTED' &&
         (e.payload.parameters?.crisis || e.payload.parameters?.defense)
     )
-    .map(e => seconds(e.simulationTime) + ' · ' + describe(e, run.initialSnapshot));
+    .map(e => ({ time: e.simulationTime, label: describe(e, run.initialSnapshot) }));
+}
+
+function Differences({ runs, reference, ends }: { runs: Result[]; reference: number; ends: number[] }) {
+  const { settings, nodes, wiring } = changes(runs[0], runs[1]);
+  const events = runs.map((r, i) => actions(r, ends[i]));
+  const differentEvents = JSON.stringify(events[0]) !== JSON.stringify(events[1]);
+  if (!settings.length && !nodes.length && !wiring && !differentEvents)
+    return <p>Coinciden los ajustes, la arquitectura y las intervenciones del periodo.</p>;
+
+  const headers = runs.map((r, i) => (
+    <th key={r.id} scope="col">
+      {'AB'[i]}
+      {i === reference && ' · Referencia'}
+    </th>
+  ));
+  function group(title: string, rows: Change[], connections = false) {
+    if (!rows.length && !connections) return null;
+    return (
+      <details name="differences">
+        <summary>
+          {title}
+          <small>
+            {rows.length === 1
+              ? rows[0][0]
+              : rows.length
+                ? rows.length + ' diferencias'
+                : 'Conexiones distintas'}
+          </small>
+        </summary>
+        {!!rows.length && (
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Propiedad</th>
+                {headers}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(([key, a, b], i) => (
+                <tr key={i}>
+                  <th scope="row">{key}</th>
+                  <td>{a}</td>
+                  <td>{b}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {connections && <p>Cambiaron las conexiones o su orden.</p>}
+      </details>
+    );
+  }
+  return (
+    <div className="compare-changes">
+      {group('Configuración', settings)}
+      {group('Arquitectura', nodes, wiring)}
+      {differentEvents && (
+        <details name="differences">
+          <summary>
+            Intervenciones
+            <small>
+              A · {events[0].length} &nbsp; B · {events[1].length}
+            </small>
+          </summary>
+          <div className="event-columns">
+            {events.map((list, i) => (
+              <div key={runs[i].id}>
+                <strong>
+                  {'AB'[i]} · {runs[i].name}
+                </strong>
+                {list.length ? (
+                  <ol>
+                    {list.map((event, j) => (
+                      <li key={j}>
+                        <span>{seconds(event.time)}</span>
+                        {event.label}
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p>Sin intervenciones.</p>
+                )}
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
+    </div>
+  );
 }
 
 const percent = (rate: number | null) =>
@@ -96,8 +192,9 @@ export function Comparison({ runs, back }: { runs: Result[]; back: () => void })
   const [reference, select] = useState(0);
   const [common, limit] = useState(false);
   const [metric, choose] = useState<'throughput' | 'p95Ms'>('throughput');
+  const panel = useRef<HTMLElement>(null);
   useEffect(() => {
-    window.scrollTo(0, 0);
+    panel.current?.scrollIntoView();
   }, []);
   const full = useMemo(() => runs.map(samplesFor), [runs]);
   const ends = full.map(samples => samples.at(-1)!.simulationTime);
@@ -123,13 +220,11 @@ export function Comparison({ runs, back }: { runs: Result[]; back: () => void })
     const peak = metrics.reduce((a, b) => (a.metrics.queueLength < b.metrics.queueLength ? b : a));
     return { counts, simulationTime, peak, ...outcome(counts) };
   });
-  const base = runs[reference];
-  const baseActions = actions(base, rows[reference].simulationTime);
   const differentLoad = rows.some(row => row.counts.generated !== rows[reference].counts.generated);
   const real = runs.some(run => run.initialSnapshot.topology.nodes.some(n => n.apiMode === 'OPEN_METEO'));
 
   return (
-    <section className="workspace comparison">
+    <section ref={panel} className="workspace comparison">
       <button onClick={back}>← Cambiar selección</button>
       <h1>Resultados de la comparación</h1>
       <div className="compare-controls">
@@ -138,7 +233,7 @@ export function Comparison({ runs, back }: { runs: Result[]; back: () => void })
           <select value={reference} onChange={e => select(Number(e.target.value))}>
             {runs.map((r, i) => (
               <option key={r.id} value={i}>
-                {i + 1} · {r.name} · {new Date(r.savedAt).toLocaleString('es-ES')}
+                {'AB'[i]} · {r.name} · {new Date(r.savedAt).toLocaleString('es-ES')}
               </option>
             ))}
           </select>
@@ -153,7 +248,14 @@ export function Comparison({ runs, back }: { runs: Result[]; back: () => void })
           </label>
         )}
       </div>
-      <h2>¿Qué parte de la demanda se atendió?</h2>
+      <ParallelReplay
+        key={String(common)}
+        runs={runs}
+        series={series}
+        reference={reference}
+        common={common}
+      />
+      <h2>Balance del periodo seleccionado</h2>
       <p>
         El porcentaje indica cuántas solicitudes se completaron de todas las generadas. Pasar del 80 % al 85 %
         supone ganar 5 puntos porcentuales.
@@ -176,7 +278,7 @@ export function Comparison({ runs, back }: { runs: Result[]; back: () => void })
             <article key={run.id} className={isBase ? 'reference' : ''}>
               <div className="heading">
                 <h3>
-                  {i + 1} · {run.name}
+                  {'AB'[i]} · {run.name}
                 </h3>
                 <strong>{percent(rate)}</strong>
               </div>
@@ -232,63 +334,16 @@ export function Comparison({ runs, back }: { runs: Result[]; back: () => void })
         })}
       </div>
       <h2>¿Qué cambió respecto a la referencia?</h2>
-      {differentLoad && (
+      <Differences runs={runs} reference={reference} ends={rows.map(row => row.simulationTime)} />
+      {(differentLoad || real) && (
         <p>
-          El número de solicitudes generadas varía. Revisa la carga y las solicitudes en curso antes de
-          atribuir la diferencia a una mejora.
+          <small>
+            {differentLoad &&
+              'La demanda fue distinta. Para aislar el efecto de un ajuste, mantén la misma carga. '}
+            {real && 'El tiempo de respuesta de Open-Meteo puede variar incluso con la misma semilla.'}
+          </small>
         </p>
       )}
-      {real && (
-        <p>Las llamadas reales a Open-Meteo pueden tardar tiempos distintos incluso con la misma semilla.</p>
-      )}
-      {runs.map((run, i) => {
-        if (i === reference) return null;
-        const config = changes(base, run);
-        const events = actions(run, rows[i].simulationTime);
-        const changed = JSON.stringify(events) !== JSON.stringify(baseActions);
-        return (
-          <details className="compare-changes" key={run.id}>
-            <summary>
-              {reference + 1} → {i + 1} · {run.name} ·{' '}
-              {config.length
-                ? config.length + (config.length === 1 ? ' ajuste distinto' : ' ajustes distintos')
-                : 'Misma configuración'}
-              {changed && ' · Intervenciones distintas'}
-            </summary>
-            {config.length > 0 && (
-              <ul>
-                {config.map((text, k) => (
-                  <li key={k}>{text}</li>
-                ))}
-              </ul>
-            )}
-            {changed ? (
-              [baseActions, events].map((list, j) => (
-                <div key={j}>
-                  <b>
-                    {j ? i + 1 : reference + 1} · {j ? run.name : base.name}
-                  </b>
-                  {list.length ? (
-                    <ul>
-                      {list.map((text, k) => (
-                        <li key={k}>{text}</li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p>Sin intervenciones en este periodo.</p>
-                  )}
-                </div>
-              ))
-            ) : (
-              <p>Coinciden las crisis y protecciones aplicadas en este periodo.</p>
-            )}
-          </details>
-        );
-      })}
-      <p className="compare-tip">
-        Para investigar una causa, repite el escenario con la misma semilla, duración y tráfico. Cambia una
-        sola propiedad, por ejemplo el número de réplicas, y revisa si baja la cola sin aumentar los rechazos.
-      </p>
       <h2>¿Cuándo se separaron los resultados?</h2>
       <figure>
         <div className="actions">

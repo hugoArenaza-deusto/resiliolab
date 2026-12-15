@@ -8,14 +8,16 @@ type Experiment = { id: string; name: string; savedAt: string; status: string; s
 
 export function Experiments({ back, compareMode }: { compareMode: boolean; back: () => void }) {
   const [items, setItems] = useState<Experiment[]>([]);
-  const [selection, setSelection] = useState<string[]>([]);
+  const [selection, setSelection] = useState(['', '']);
   const [results, show] = useState<Result[]>([]);
   const [notice, report] = useState(''),
     [busy, setBusy] = useState(false);
   const refresh = async () => {
     const next = await api<Experiment[]>('/experiments');
     setItems(next);
-    setSelection(ids => ids.filter(id => next.some(item => item.id === id && item.status === 'FINALIZED')));
+    setSelection(ids =>
+      ids.map(id => (next.some(item => item.id === id && item.status === 'FINALIZED') ? id : ''))
+    );
   };
   useEffect(() => {
     void refresh().catch(e => report(e.message));
@@ -32,6 +34,13 @@ export function Experiments({ back, compareMode }: { compareMode: boolean; back:
     }
   }
   const complete = items.filter(item => item.status === 'FINALIZED');
+  const ready = selection.every(Boolean);
+  function toggle(id: string) {
+    setSelection(ids => {
+      const slot = ids.includes(id) ? ids.indexOf(id) : ids.indexOf('');
+      return ids.map((current, i) => (i === slot ? (current ? '' : id) : current));
+    });
+  }
   const replay = results.length === 1 ? results[0] : undefined;
   if (results.length >= 2) return <Comparison runs={results} back={() => show([])} />;
   if (replay) return <Replay run={replay} back={() => show([])} />;
@@ -39,10 +48,16 @@ export function Experiments({ back, compareMode }: { compareMode: boolean; back:
     <section className="workspace analysis">
       <button onClick={back}>Biblioteca</button>
       <h1>{compareMode ? 'Comparar laboratorios' : 'Mis experimentos'}</h1>
-      <button disabled={busy} onClick={() => action(refresh)}>
-        Actualizar
-      </button>
-      <p>{items.length} de 10 experimentos guardados</p>
+      <div className="heading">
+        {compareMode ? (
+          <p>Elige dos experimentos finalizados para reproducirlos a la vez.</p>
+        ) : (
+          <p>{items.length} de 10 experimentos guardados</p>
+        )}
+        <button disabled={busy} onClick={() => action(refresh)}>
+          Actualizar
+        </button>
+      </div>
       {!compareMode &&
         items.map(item => (
           <article key={item.id}>
@@ -81,59 +96,67 @@ export function Experiments({ back, compareMode }: { compareMode: boolean; back:
           </article>
         ))}
       {compareMode && (
-        <fieldset className="comparison-picker" disabled={busy}>
-          <legend>Experimentos finalizados</legend>
-          <small>
-            Selecciona dos o más ejecuciones. La primera será la referencia. Para probar una mejora, usa la
-            misma semilla y cambia una sola propiedad.
-          </small>
-          {complete.length < 2 && (
-            <p>
-              Necesitas dos experimentos finalizados. Guarda una ejecución, duplica el escenario y prueba, por
-              ejemplo, con una réplica más.
-            </p>
-          )}
-          <small>
-            {selection.length} {selection.length === 1 ? 'seleccionado' : 'seleccionados'}
-          </small>
-          {complete.map(item => (
-            <label key={item.id}>
-              <input
-                type="checkbox"
-                value={item.id}
-                checked={selection.includes(item.id)}
-                onChange={e => {
-                  setSelection(
-                    e.target.checked ? [...selection, item.id] : selection.filter(id => id !== item.id)
-                  );
-                  show([]);
-                }}
-              />
-              <span>
-                {item.name}
-                <small>
-                  {new Date(item.savedAt).toLocaleString('es-ES')} · Semilla {item.seed}
-                </small>
-              </span>
-              {selection.includes(item.id) && (
-                <b>
-                  {selection.indexOf(item.id) + 1}
-                  {selection[0] === item.id && ' · Referencia'}
-                </b>
-              )}
-            </label>
-          ))}
-          <button
-            className="primary"
-            disabled={selection.length < 2}
-            onClick={() =>
-              action(async () => {
-                show(await Promise.all(selection.map(id => api<Result>('/experiments/' + id + '/replay'))));
-              })
-            }
-          >
-            Comparar
-          </button>
+        <fieldset className="comparison-picker" disabled={busy} aria-label="Experimentos finalizados">
+          <div className="pair-slots">
+            {selection.map((id, i) => {
+              const item = complete.find(r => r.id === id);
+              return (
+                <div key={i} className="pair-slot">
+                  <b>{'AB'[i]}</b>
+                  <div>
+                    <small>{i === 0 ? 'Referencia inicial' : 'Variante'}</small>
+                    <strong>{item?.name ?? 'Sin seleccionar'}</strong>
+                    {item && <small>{new Date(item.savedAt).toLocaleString('es-ES')}</small>}
+                  </div>
+                  {item && (
+                    <button aria-label={'Quitar experimento ' + 'AB'[i]} onClick={() => toggle(id)}>
+                      ×
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <div className="heading">
+            <small>
+              {complete.length < 2
+                ? 'Guarda dos ejecuciones y espera a que terminen.'
+                : ready
+                  ? 'Para cambiar un experimento, quítalo de la selección.'
+                  : 'Para aislar un cambio, usa la misma semilla.'}
+            </small>
+            <button
+              className="primary"
+              disabled={!ready}
+              onClick={() =>
+                action(async () => {
+                  show(await Promise.all(selection.map(id => api<Result>('/experiments/' + id + '/replay'))));
+                })
+              }
+            >
+              Comparar
+            </button>
+          </div>
+          <div className="pair-list">
+            {complete.map(item => {
+              const slot = selection.indexOf(item.id);
+              return (
+                <label key={item.id} data-slot={slot}>
+                  <input
+                    type="checkbox"
+                    value={item.id}
+                    disabled={ready && slot < 0}
+                    checked={slot >= 0}
+                    onChange={() => toggle(item.id)}
+                  />
+                  <span>{item.name}</span>
+                  <small>Semilla {item.seed}</small>
+                  <time dateTime={item.savedAt}>{new Date(item.savedAt).toLocaleString('es-ES')}</time>
+                  <b>{'AB'[slot]}</b>
+                </label>
+              );
+            })}
+          </div>
         </fieldset>
       )}
       <p role="status">{notice}</p>

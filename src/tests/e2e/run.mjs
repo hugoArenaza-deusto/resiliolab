@@ -103,15 +103,40 @@ async function validateArchitectures(client) {
   await page.getByRole('button', {name:'Practicar en la guía de arquitecturas'}).click();
   const practices = page.locator('.guide article');
   assert.equal(await practices.count(), 10);
+  assert.equal(await practices.locator('.topology-preview').count(), 10);
+  await page.getByRole('button', {name:'Open-Meteo en tiempo real', exact:true}).click();
+  assert.equal(await practices.count(), 2);
+  await page.getByRole('button', {name:'Todas', exact:true}).click();
+  assert.equal(await practices.count(), 10);
+  assert.ok(await practices.nth(1).evaluate(el => el.offsetTop === el.previousElementSibling.offsetTop));
+  await page.setViewportSize({width:390,height:844});
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.setViewportSize({width:1440,height:900});
+  console.log('UI-23 · galería, filtros, diez topologías y móvil');
   for (const practice of await practices.all()) {
-    await practice.locator('summary').click();
-    const nodes = practice.locator('li');
+    const expand = practice.getByRole('button',{name:/Ver recorrido/});
+    const height = await practice.evaluate(el => el.offsetHeight);
+    await expand.click();
+    const tour = page.getByRole('dialog');
+    await tour.waitFor();
+    assert.equal(await practice.evaluate(el => el.offsetHeight),height);
+    const nodes = tour.locator('li');
+    assert.equal(await nodes.count(),await tour.locator('.preview-node text').count());
     assert.ok(await nodes.count() >= 3);
     for (const node of await nodes.all()) {
       assert.ok(await node.locator('p').innerText());
       assert.ok(await node.locator('small').innerText());
     }
+    await page.keyboard.press('Escape');
+    await tour.waitFor({state:'hidden'});
+    assert.ok(await expand.evaluate(el=>el===document.activeElement));
   }
+  await page.setViewportSize({width:390,height:844});
+  await practices.first().getByRole('button',{name:/Ver recorrido/}).click();
+  assert.ok(await page.locator('.lesson-tour').evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await page.getByRole('button',{name:'Cerrar recorrido'}).click();
+  await page.setViewportSize({width:1440,height:900});
+  console.log('UI-26 · diez recorridos ampliados, foco, Escape y móvil');
   const helpCounts = new Map([
     ['fans', 5], ['scores', 7], ['cache', 7], ['results', 5], ['entry', 6], ['restaurant', 6]
   ]);
@@ -189,15 +214,43 @@ async function validateArchitectures(client) {
       await page.getByRole('button', {name:'Comparar laboratorios'}).click();
       const picker = page.locator('.comparison-picker');
       await picker.getByRole('checkbox').nth(2).waitFor();
-      for (const box of await picker.getByRole('checkbox').all()) await box.check();
+      const boxes = picker.getByRole('checkbox');
+      await boxes.nth(0).check();
+      await boxes.nth(1).check();
+      assert.ok(await boxes.nth(2).isDisabled());
+      await picker.getByRole('button',{name:'Quitar experimento B'}).click();
+      await boxes.nth(2).check();
+      assert.ok(await boxes.nth(1).isDisabled());
       await page.getByRole('button', {name:'Comparar', exact:true}).click();
-      await page.locator('.compare-rows article').nth(2).waitFor();
-      assert.equal(await page.locator('.compare-rows article').count(), 3);
-      await page.getByLabel('Experimento de referencia').selectOption('2');
-      assert.match(await page.locator('.reference h3').innerText(), /^3 ·/);
+      await page.locator('.compare-rows article').nth(1).waitFor();
+      assert.equal(await page.locator('.compare-rows article').count(), 2);
+      await page.getByLabel('Experimento de referencia').selectOption('1');
+      assert.match(await page.locator('.reference h3').innerText(), /^B ·/);
+      const clock = page.getByLabel('Tiempo de ambas reproducciones');
+      await page.getByRole('button',{name:'Pausar',exact:true}).click();
+      const paused = await clock.inputValue();
+      await page.waitForTimeout(250);
+      assert.equal(await clock.inputValue(), paused);
+      await page.getByRole('button',{name:'Al inicio',exact:true}).click();
+      assert.equal(await clock.inputValue(), '0');
+      await page.getByLabel('Velocidad de reproducción').selectOption('4');
+      await page.getByRole('button',{name:'Continuar',exact:true}).click();
+      await page.waitForFunction(()=> Number(document.querySelector('.clock-bar input').value)>1);
+      await page.getByRole('button',{name:'Pausar',exact:true}).click();
+      assert.equal(await page.locator('.lane .topology-preview').count(), 2);
+      assert.ok(await page.locator('.lane').nth(1).evaluate(el => el.offsetTop === el.previousElementSibling.offsetTop));
+      await clock.press('End');
+      assert.equal(await page.locator('.lane-heading').getByText(/Finalizado/).count(),2);
       await page.getByRole('button', {name:'Tiempo de respuesta'}).click();
       await page.getByRole('img', {name:'Latencia p95 en milisegundos'}).waitFor();
-      await page.locator('.compare-changes summary').first().click();
+      const groups = page.locator('.compare-changes details');
+      assert.ok(await groups.count() >= 2);
+      assert.equal(await page.locator('.compare-changes details[open]').count(),0);
+      for (const group of await groups.all()) {
+        await group.locator('summary').click();
+        assert.equal(await page.locator('.compare-changes details[open]').count(),1);
+      }
+      console.log('UI-25 · diferencias agrupadas y una sola sección abierta');
       await page.setViewportSize({width:390,height:844});
       await page.waitForFunction(() => {
         const chart = document.querySelector('.comparison canvas');
@@ -205,9 +258,9 @@ async function validateArchitectures(client) {
       });
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.getByRole('button', {name:'Cambiar selección'}).click();
-      assert.equal(await picker.locator('input:checked').count(), 3);
+      assert.equal(await picker.locator('input:checked').count(), 2);
       await page.setViewportSize({width:1440,height:900});
-      console.log('UI-22 · tres experimentos, cambio de referencia, latencia, selección y móvil');
+      console.log('UI-24 · máximo dos, reproducción, pausa, velocidad, referencia y móvil');
     }
     console.log('UI-12 ·', name, '·', snapshot.payload.metrics.completed, 'completadas');
   }
@@ -314,9 +367,11 @@ try {
     await page.getByRole('heading', {name:'Resultados de la comparación'}).waitFor();
     const period = page.getByLabel('Periodo que se compara');
     await period.selectOption('common');
+    await page.getByLabel('Tiempo de ambas reproducciones').press('End');
     const shared = Math.min(originalReplay.metrics.at(-1).simulationTime, replay.metrics.at(-1).simulationTime);
     for (const [i, result] of [originalReplay, replay].entries()) {
       const sample = result.metrics.find(m => m.simulationTime === shared).metrics;
+      assert.match(await page.locator('.lane-results').nth(i).innerText(), new RegExp(sample.completed + ' de ' + sample.generated));
       assert.match(await page.locator('.compare-rows article').nth(i).innerText(), new RegExp(sample.completed + ' de ' + sample.generated + ' completadas'));
     }
     await period.selectOption('full');

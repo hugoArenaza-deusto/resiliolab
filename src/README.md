@@ -11,7 +11,9 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Abre http://localhost:8080, crea una cuenta y entra en **Guía de arquitecturas**. Elige una plantilla y pulsa **Guardar y simular**. El editor guarda una copia privada antes de iniciar la ejecución. Para detener los servicios conservando los datos, usa `docker compose down`.
+Abre http://localhost:8080, crea una cuenta y entra en **Guía de arquitecturas**. Filtra por tema y pulsa **Ver recorrido** para ampliar el diagrama. Los números corresponden a las explicaciones de cada nodo. Pulsa **Abrir en el editor**. Allí elige **Guardar y simular**. El editor guarda una copia privada antes de iniciar la ejecución. Para detener los servicios conservando los datos, usa `docker compose down`.
+
+Para comparar dos variantes, guarda cada ejecución y espera a que ambas finalicen. En **Comparar laboratorios**, selecciona A y B y pulsa **Comparar**. Las dos grabaciones comparten los controles de tiempo y velocidad. El balance inferior resume el periodo elegido sin repetir las consultas externas.
 
 ## Servicios y dependencias
 
