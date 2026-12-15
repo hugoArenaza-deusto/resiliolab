@@ -59,3 +59,5 @@ La guía de arquitecturas ofrece tres escenarios de aprendizaje. El inspector pe
 2026-12-15T23:38:09+01:00 · UI-34 · TESTING. Editor con destinos resaltados y conexión rápida. Verificado en Chromium, pendiente revisión visual.
 
 2026-12-15T23:42:24+01:00 · M8-04 y M8-05 · PDF, ZIP y repositorio público. Aceptación técnica superada. Pendiente presentación de la entrega en el campus.
+
+2026-12-15T23:48:31+01:00 · M8-04 y M8-05 · Presentación centrada en el laboratorio, con notas y demo A/B. El ZIP contiene PowerPoint y README.txt. Pendiente el envío académico.

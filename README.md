@@ -2,7 +2,7 @@
 
 Laboratorio académico de simulación de microservicios. El motor calcula la telemetría en tiempo virtual. El navegador envía comandos REST y recibe los resultados por WebSocket.
 
-[Presentación final en PDF](presentation/ResilioLab.pdf) · [Instalación y prueba de las API](src/README.md)
+[PowerPoint con notas](presentation/ResilioLab.pptx) · [Presentación final en PDF](presentation/ResilioLab.pdf) · [Instalación y prueba de las API](src/README.md)
 
 ## Arranque local
 

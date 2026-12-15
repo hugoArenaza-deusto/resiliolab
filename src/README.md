@@ -17,7 +17,11 @@ Para comparar dos variantes, guarda cada ejecución y espera a que ambas finalic
 
 ## Reproducir la demostración de la presentación
 
-Abre **Guía de arquitecturas → Tienda · Rutas por clave** en el editor. Establece la duración en 5 segundos. Selecciona la línea de Entrada a Pagos, fija la probabilidad de fallo en el 100 % y pulsa **Guardar y simular**. En **Enlaces**, comprueba que las consultas del catálogo siguen pasando por la caché. Los envíos todavía en tránsito al finalizar cuentan como intentos.
+1. En **Nuevo escenario → Lienzo en blanco**, añade un generador, un microservicio y una base de datos. Conecta el generador al microservicio y este a la base de datos con los botones **+**. Nombra el escenario «Una réplica».
+2. Usa la semilla 2026 y una duración de 12 segundos. Programa el pico del segundo 3 al 8. Mantén el generador aleatorio en 8 solicitudes por segundo. Configura **Servicio (ms)** en 80 para el microservicio y 10 para la base de datos. Deja una plaza y un límite de cola de 12 en ambos.
+3. Pulsa **Guardar y simular** y después **Guardar experimento**. Deja que termine sin intervenir. En **Mis escenarios**, duplica el escenario, cambia el nombre a «Dos réplicas» y sube las réplicas del microservicio de una a dos. Repite el proceso de simulación y guardado.
+4. En **Comparar laboratorios**, selecciona primero «Una réplica» y después «Dos réplicas». Pulsa **Comparar** y avanza hasta el segundo 12. La reproducción usa el histórico de ambas ejecuciones.
+5. En la prueba de la presentación ambas variantes generaron 211 peticiones. Con una réplica se completaron 121, se rechazaron 88 y quedaron 2 pendientes. Con dos réplicas se completaron 185, se rechazaron 25 y quedó 1 pendiente. El resultado depende del escenario y la semilla.
 
 Para crear otro escenario desde cero, selecciona el nodo de origen. La paleta indica qué tipos son compatibles. Pulsa **+** sobre un destino resaltado del lienzo para añadir un enlace. El editor excluye ciclos y duplicados.
 
